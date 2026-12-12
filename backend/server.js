@@ -6,6 +6,9 @@ const sequelize = require("./config/database")
 const { initSocket } = require("./socket")
 const mountRoutes = require("./routes")
 
+// Import all models so sequelize.sync() creates them
+require("./models")
+
 const app = express()
 const server = http.createServer(app)
 initSocket(server)
@@ -17,7 +20,14 @@ mountRoutes(app)
 
 if (require.main === module) {
   sequelize.authenticate()
-    .then(() => { console.log("database connected"); server.listen(config.port, () => console.log(`server running on http://localhost:${config.port}`)) })
+    .then(() => {
+      console.log("database connected")
+      return sequelize.sync({ alter: true })
+    })
+    .then(() => {
+      console.log("tables synced")
+      server.listen(config.port, () => console.log("server running on port " + config.port))
+    })
     .catch(err => console.error("database connection failed:", err))
 }
 

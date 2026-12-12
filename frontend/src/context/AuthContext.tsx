@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react"
-import type { ReactNode } 
+import type { ReactNode } from "react" 
 import { getMe } from "../services/api"
 
 interface User {

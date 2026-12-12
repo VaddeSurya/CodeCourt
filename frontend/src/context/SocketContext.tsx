@@ -28,7 +28,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user) return
 
-    const s = io("http://localhost:3000", { withCredentials: true, transports: ["websocket"] })
+    const s = io(import.meta.env.VITE_API_URL || "http://localhost:3000", { withCredentials: true, transports: ["websocket"] })
 
     s.on("connect", () => {
       s.emit("join", user.id)

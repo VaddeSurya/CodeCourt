@@ -15,7 +15,7 @@ export default function QuestionEditor() {
   const [statement, setStatement] = useState("")
   const [difficulty, setDifficulty] = useState("easy")
   const [tags, setTags] = useState("")
-  const [starterCode, setStarterCode] = useState<Record<string,string>>({ python: "", javascript: "", cpp: "", java: "" })
+  const [_starterCode, _setStarterCode] = useState<Record<string,string>>({ python: "", javascript: "", cpp: "", java: "" })
   const [testCases, setTestCases] = useState<TestCaseInput[]>([{ input: "", expectedOutput: "", hidden: false }])
   const [status, setStatus] = useState("draft")
   const [saving, setSaving] = useState(false)

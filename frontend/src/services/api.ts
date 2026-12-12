@@ -146,7 +146,7 @@ export const getDraft = (questionId: string, assessmentId: string | null, langua
 export const getAllDrafts = (assessmentId: string | null) =>
   api.get("/drafts/all", { params: { assessmentId } }).then(r => r.data)
 
-export const logIntegrityEvent = (assessmentId: string, eventType: string, questionIndex: number | null, questionTitle: string | null, details?: string) =>
+export const logIntegrityEvent = (_assessmentId: string, eventType: string, questionIndex: number | null, questionTitle: string | null, details?: string) =>
   api.post('/integrity/log', { eventType, questionIndex, questionTitle, details }).then(r => r.data)
 
 export const getIntegrityEvents = (assessmentId: string, userId: string) =>

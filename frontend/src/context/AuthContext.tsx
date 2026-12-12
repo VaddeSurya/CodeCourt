@@ -1,7 +1,9 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react"
+import { createContext, useContext, useState, useEffect } from "react"
+import type { ReactNode } 
 import { getMe } from "../services/api"
 
 interface User {
+  is_admin?: boolean;
   id: string
   email: string
   name: string

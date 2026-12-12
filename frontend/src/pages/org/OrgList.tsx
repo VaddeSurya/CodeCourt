@@ -35,7 +35,6 @@ export default function OrgList() {
   if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="text-gray-400">Loading...</div></div>
 
   const roleStyle: Record<string, string> = { owner: "bg-purple-50 text-purple-700 border-purple-200", author: "bg-blue-50 text-blue-700 border-blue-200", reviewer: "bg-gray-50 text-gray-600 border-gray-200" }
-  const roleIcon: Record<string, string> = { owner: "O", author: "A", reviewer: "R" }
 
   return (
     <div className="min-h-screen bg-gray-50">

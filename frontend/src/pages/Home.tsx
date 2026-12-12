@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { getQuestions, getSolvedIds, getDashboardStats, getRecentSubmissions } from "../services/api"
 import { useAuth } from "../context/AuthContext"
-import StatsBar from "../components/StatsBar"
 import RecentActivity from "../components/RecentActivity"
 import ProblemFilters from "../components/ProblemFilters"
 import ProblemTable from "../components/ProblemTable"

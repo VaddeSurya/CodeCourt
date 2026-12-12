@@ -9,7 +9,7 @@ interface Props {
   assessmentId?: string
 }
 
-export default function AssessmentFinished({ attempt, questions, submittedResults, assessmentId }: Props) {
+export default function AssessmentFinished({ questions, submittedResults, assessmentId }: Props) {
   const [released, setReleased] = useState(false)
   const [results, setResults] = useState<any>(null)
 

@@ -134,7 +134,7 @@ export default function TakeAssessment() {
     if (!socket || !assessmentId || phase !== "coding") return
     function onQuestionAdded(data: any) {
       if (data.assessmentId === assessmentId) {
-        getAttemptStatus(assessmentId).then(res => {
+        getAttemptStatus(assessmentId!).then(res => {
           if (res.questions) {
             setQuestions(res.questions)
           }

@@ -55,7 +55,6 @@ export default function OrgDashboard() {
 
   const isOwner = org.role === "owner"
   const isAuthor = org.role === "owner" || org.role === "author"
-  const isReviewer = org.role === "reviewer"
   const roleStyle: Record<string, string> = { owner: "bg-purple-50 text-purple-700 border-purple-200", author: "bg-blue-50 text-blue-700 border-blue-200", reviewer: "bg-gray-100 text-gray-600 border-gray-200" }
   const statusStyle: Record<string, string> = { draft: "bg-yellow-50 text-yellow-700 border-yellow-200", published: "bg-green-50 text-green-700 border-green-200", closed: "bg-red-50 text-red-700 border-red-200" }
   const diffStyle: Record<string, string> = { easy: "bg-green-50 text-green-700", medium: "bg-yellow-50 text-yellow-700", hard: "bg-red-50 text-red-700" }

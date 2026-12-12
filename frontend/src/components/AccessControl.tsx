@@ -2,7 +2,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../context/AuthContext"
 import { getAssessmentEditors, setAssessmentEditors } from "../services/api"
 
-interface Member { id: string; email: string; name: string; role: string }
+interface Member { id: string; email: string; name?: string; role: string }
 
 interface Props {
   orgId: string

@@ -1,0 +1,165 @@
+const { notifyUser, notifyAssessment } = require("../socket")
+const { Assessment, AssessmentQuestion, Invitation, Attempt, Question, User, Submission, CaseResult, TestCase, Organisation } = require("../models")
+
+async function createAssessment(orgId, createdBy, data) {
+  return Assessment.create({
+    org_id: orgId, title: data.title, description: data.description || null,
+    duration_minutes: data.durationMinutes || 60,
+    window_start: data.windowStart || null, window_end: data.windowEnd || null,
+    clipboard_restricted: data.clipboardRestricted || false,
+    tab_switch_detection: data.tabSwitchDetection || false,
+    edit_access: data.editAccess || "all",
+    view_access: data.viewAccess || "all",
+    status: "draft", created_by: createdBy,
+  })
+}
+
+async function getOrgAssessments(orgId) {
+  return Assessment.findAll({
+    where: { org_id: orgId },
+    attributes: ["id", "title", "status", "duration_minutes", "window_start", "window_end", "created_at"],
+    order: [["created_at", "DESC"]],
+  })
+}
+
+async function getAssessmentDetail(assessmentId, orgId) {
+  const assessment = await Assessment.findOne({ where: { id: assessmentId, org_id: orgId } })
+  if (!assessment) return null
+  const questions = await AssessmentQuestion.findAll({
+    where: { assessment_id: assessmentId },
+    include: [{ model: Question, attributes: ["id", "title", "difficulty", "tags"] }],
+    order: [["position", "ASC"]],
+  })
+  const invitations = await Invitation.findAll({
+    where: { assessment_id: assessmentId },
+    attributes: ["id", "email", "status", "sent_at"],
+    order: [["sent_at", "DESC"]],
+  })
+  return { ...assessment.toJSON(), questions, invitations }
+}
+
+async function updateAssessment(assessmentId, orgId, data) {
+  const assessment = await Assessment.findOne({ where: { id: assessmentId, org_id: orgId } })
+  if (!assessment) return null
+  await assessment.update({
+    title: data.title || assessment.title,
+    description: data.description !== undefined ? data.description : assessment.description,
+    duration_minutes: data.durationMinutes || assessment.duration_minutes,
+    window_start: data.windowStart !== undefined ? data.windowStart : assessment.window_start,
+    window_end: data.windowEnd !== undefined ? data.windowEnd : assessment.window_end,
+    clipboard_restricted: data.clipboardRestricted !== undefined ? data.clipboardRestricted : assessment.clipboard_restricted,
+    tab_switch_detection: data.tabSwitchDetection !== undefined ? data.tabSwitchDetection : assessment.tab_switch_detection,
+    edit_access: data.editAccess !== undefined ? data.editAccess : assessment.edit_access,
+    view_access: data.viewAccess !== undefined ? data.viewAccess : assessment.view_access,
+  })
+  return assessment
+}
+
+async function publishAssessment(assessmentId, orgId) {
+  const assessment = await Assessment.findOne({ where: { id: assessmentId, org_id: orgId } })
+  if (!assessment) return null
+  const qCount = await AssessmentQuestion.count({ where: { assessment_id: assessmentId } })
+  if (qCount === 0) return { error: "add at least one question before publishing" }
+  await assessment.update({ status: "published" })
+  return assessment
+}
+
+async function closeAssessment(assessmentId, orgId) {
+  const assessment = await Assessment.findOne({ where: { id: assessmentId, org_id: orgId } })
+  if (!assessment) return null
+  await assessment.update({ status: "closed" })
+  return assessment
+}
+
+async function addQuestion(assessmentId, orgId, questionId, marks) {
+  const assessment = await Assessment.findOne({ where: { id: assessmentId, org_id: orgId } })
+  if (!assessment) return { error: "assessment not found" }
+  const question = await Question.findOne({ where: { id: questionId, org_id: orgId } })
+  if (!question) return { error: "question not found in this org" }
+  const existing = await AssessmentQuestion.findOne({ where: { assessment_id: assessmentId, question_id: questionId } })
+  if (existing) return { error: "question already added" }
+  const maxPos = await AssessmentQuestion.max("position", { where: { assessment_id: assessmentId } })
+  return AssessmentQuestion.create({ assessment_id: assessmentId, question_id: questionId, position: (maxPos || 0) + 1, marks: marks || 10 })
+}
+
+async function removeQuestion(assessmentId, questionId) {
+  const aq = await AssessmentQuestion.findOne({ where: { assessment_id: assessmentId, question_id: questionId } })
+  if (!aq) return { error: "question not in this assessment" }
+  await aq.destroy()
+  return { success: true }
+}
+
+async function inviteCandidate(assessmentId, email) {
+  const existing = await Invitation.findOne({ where: { assessment_id: assessmentId, email } })
+  if (existing) return { error: "already invited" }
+  const user = await User.findOne({ where: { email } })
+  return Invitation.create({ assessment_id: assessmentId, email, user_id: user ? user.id : null, status: "pending" })
+}
+
+async function inviteCandidatesBulk(assessmentId, emails) {
+  const results = []
+  for (const email of emails) {
+    const result = await inviteCandidate(assessmentId, email.trim().toLowerCase())
+    results.push({ email, success: !result.error, error: result.error || null })
+  }
+  return results
+}
+
+async function getMyInvitations(userId, email) {
+  return Invitation.findAll({
+    where: { email, status: ["pending", "started"] },
+    include: [{ model: Assessment, attributes: ["id", "title", "duration_minutes", "window_start", "window_end", "status"] }],
+  })
+}
+
+async function startAttempt(assessmentId, userId, email) {
+  const invitation = await Invitation.findOne({ where: { assessment_id: assessmentId, email } })
+  if (!invitation) return { error: "you are not invited to this assessment" }
+  const assessment = await Assessment.findByPk(assessmentId)
+  if (!assessment || assessment.status !== "published") return { error: "assessment is not available" }
+  const now = new Date()
+  if (assessment.window_start && now < new Date(assessment.window_start)) return { error: "assessment has not started yet" }
+  if (assessment.window_end && now > new Date(assessment.window_end)) return { error: "assessment window has ended" }
+  const existing = await Attempt.findOne({ where: { assessment_id: assessmentId, user_id: userId } })
+  if (existing) {
+    const questions = await getAssessmentQuestions(assessmentId)
+    return { existing: true, attempt: existing, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
+  }
+  let endsAt = new Date(now.getTime() + assessment.duration_minutes * 60 * 1000)
+  if (assessment.window_end && new Date(assessment.window_end) < endsAt) {
+    endsAt = new Date(assessment.window_end)
+  }
+  const attempt = await Attempt.create({ assessment_id: assessmentId, user_id: userId, ends_at: endsAt })
+  await invitation.update({ status: "started", user_id: userId })
+  const questions = await getAssessmentQuestions(assessmentId)
+  return { attempt, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
+}
+
+async function getAttempt(assessmentId, userId) {
+  return Attempt.findOne({ where: { assessment_id: assessmentId, user_id: userId } })
+}
+
+async function finishAttempt(assessmentId, userId) {
+  const attempt = await Attempt.findOne({ where: { assessment_id: assessmentId, user_id: userId } })
+  if (!attempt) return null
+  if (attempt.status === "finished") return attempt
+  await attempt.update({ status: "finished", finished_at: new Date() })
+  return attempt
+}
+
+async function getAssessmentQuestions(assessmentId) {
+  return AssessmentQuestion.findAll({
+    where: { assessment_id: assessmentId },
+    include: [{ model: Question, attributes: ["id", "title", "statement", "difficulty", "tags"] }],
+    order: [["position", "ASC"]],
+  })
+}
+
+async function updateQuestionMarks(assessmentId, questionId, marks) {
+  const aq = await AssessmentQuestion.findOne({ where: { assessment_id: assessmentId, question_id: questionId } })
+  if (!aq) return { error: "question not in this assessment" }
+  await aq.update({ marks })
+  return aq
+}
+
+module.exports = { createAssessment, getOrgAssessments, getAssessmentDetail, updateAssessment, publishAssessment, closeAssessment, addQuestion, removeQuestion, inviteCandidate, inviteCandidatesBulk, getMyInvitations, startAttempt, getAttempt, finishAttempt, getAssessmentQuestions, updateQuestionMarks }

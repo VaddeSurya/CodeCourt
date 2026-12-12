@@ -1,22 +1,17 @@
 require("dotenv").config()
 
-function required(key) {
-  const val = process.env[key]
-  if (!val) throw new Error(`Missing required env variable: ${key}`)
-  return val
-}
-
 module.exports = {
   port: process.env.PORT || 3000,
   db: {
-    host: required("DB_HOST"),
-    port: required("DB_PORT"),
-    name: required("DB_NAME"),
-    user: required("DB_USER"),
-    password: required("DB_PASSWORD"),
+    url: process.env.DATABASE_URL || null,
+    host: process.env.DB_HOST || "localhost",
+    port: process.env.DB_PORT || 5432,
+    name: process.env.DB_NAME || "codecourt",
+    user: process.env.DB_USER || "postgres",
+    password: process.env.DB_PASSWORD || "",
   },
   jwt: {
-    secret: required("JWT_SECRET"),
+    secret: process.env.JWT_SECRET || "dev-secret-change-me",
     expiresIn: "7d",
   },
   brevo: {
@@ -32,4 +27,5 @@ module.exports = {
   cors: {
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
   },
+  frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
 }

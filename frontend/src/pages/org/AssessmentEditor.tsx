@@ -92,8 +92,14 @@ export default function AssessmentEditor() {
     setSaving(true); setError("")
     const data = {
       title: title.trim(), description: description.trim() || null,
-      durationMinutes: duration, windowStart: windowStart || null,
-      windowEnd: windowEnd || null, scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess,
+      durationMinutes: duration,
+      // windowStart/windowEnd come from <input type="datetime-local">, which has no timezone info -
+      // the browser treats that string as local time. Convert to a real UTC instant here before
+      // sending, otherwise the server (and Postgres' timestamptz column) would wrongly assume the
+      // naive string is already UTC, shifting the saved time by the browser's UTC offset every save.
+      windowStart: windowStart ? new Date(windowStart).toISOString() : null,
+      windowEnd: windowEnd ? new Date(windowEnd).toISOString() : null,
+      scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess,
     }
     try {
       if (isEditing && assessmentId) {

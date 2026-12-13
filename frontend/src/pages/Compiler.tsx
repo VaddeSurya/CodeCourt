@@ -63,12 +63,12 @@ export default function Compiler() {
           </div>
           <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
             <h3 className="text-sm font-semibold text-gray-700 mb-2">Output</h3>
-            <div className="border border-gray-200 rounded-lg p-3 bg-gray-900 text-green-400 font-mono text-sm min-h-[130px]">
+            <div className="border border-gray-200 rounded-lg p-3 bg-gray-900 text-green-400 font-mono text-sm min-h-[130px] max-h-80 overflow-y-auto overflow-x-hidden">
               {output ? (
                 <>
                   {output.status !== "ok" && <p className="text-red-400 font-semibold mb-1">{output.status}</p>}
-                  <pre className="whitespace-pre-wrap">{output.stdout}</pre>
-                  {output.stderr && <pre className="text-red-400 mt-1">{output.stderr}</pre>}
+                  <pre className="whitespace-pre-wrap break-words">{output.stdout}</pre>
+                  {output.stderr && <pre className="text-red-400 mt-1 whitespace-pre-wrap break-words">{output.stderr}</pre>}
                   <p className="text-gray-500 text-xs mt-3 border-t border-gray-700 pt-2">Execution time: {output.timeMs}ms</p>
                 </>
               ) : <p className="text-gray-600">Run your code to see output here.</p>}

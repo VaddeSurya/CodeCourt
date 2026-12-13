@@ -1,9 +1,9 @@
-const { run } = require("../judge/runner")
+const { executeCode } = require("../judge/execute")
 const { outputsMatch } = require("../judge/evaluator")
 const { TestCase, Submission, CaseResult } = require("../models")
 
 async function runCustomInput(code, language, input) {
-  return run(code, language, input)
+  return executeCode(code, language, input)
 }
 
 async function runVisibleCases(questionId, code, language) {
@@ -14,7 +14,7 @@ async function runVisibleCases(questionId, code, language) {
   if (cases.length === 0) return null
   const results = []
   for (const testCase of cases) {
-    const runResult = await run(code, language, testCase.input)
+    const runResult = await executeCode(code, language, testCase.input)
     const passed = runResult.status === "ok" && outputsMatch(runResult.stdout, testCase.expected_output)
     results.push({
       position: testCase.position,

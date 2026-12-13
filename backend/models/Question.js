@@ -11,6 +11,7 @@ const Question = sequelize.define("Question", {
   org_id: { type: DataTypes.UUID, allowNull: true },
   author_id: { type: DataTypes.UUID, allowNull: true },
   version: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
+  starter_code: { type: DataTypes.JSONB, defaultValue: {} },
 }, { tableName: "questions", timestamps: true, createdAt: "created_at", updatedAt: false })
 
 module.exports = Question

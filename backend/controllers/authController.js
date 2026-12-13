@@ -32,4 +32,27 @@ async function getMe(req, res) {
   }
 }
 
-module.exports = { register, login, getMe }
+async function forgotPassword(req, res) {
+  const { email } = req.body
+  if (!email) return res.status(400).json({ error: "email is required" })
+  try {
+    await authService.forgotPassword(email)
+    res.json({ message: "If that email exists, a reset link has been sent." })
+  } catch (err) {
+    res.json({ message: "If that email exists, a reset link has been sent." })
+  }
+}
+
+async function resetPassword(req, res) {
+  const { token, password } = req.body
+  if (!token || !password) return res.status(400).json({ error: "token and password required" })
+  if (password.length < 6) return res.status(400).json({ error: "password must be at least 6 characters" })
+  try {
+    await authService.resetPassword(token, password)
+    res.json({ message: "Password has been reset. You can now log in." })
+  } catch (err) {
+    res.status(400).json({ error: err.message })
+  }
+}
+
+module.exports = { register, login, getMe, forgotPassword, resetPassword }

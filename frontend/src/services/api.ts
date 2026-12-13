@@ -199,3 +199,7 @@ export const previewAssessment = (orgId: string, assessmentId: string) =>
 
 export const addIntegrityNote = (orgId: string, assessmentId: string, eventId: string, notes: string) =>
   api.patch('/orgs/' + orgId + '/assessments/' + assessmentId + '/integrity/' + eventId + '/note', { notes }).then(r => r.data)
+
+
+export const getUserDrafts = (assessmentId: string, userId: string) =>
+  api.get('/drafts/user/' + assessmentId + '/' + userId).then(r => r.data)

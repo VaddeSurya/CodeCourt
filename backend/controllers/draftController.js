@@ -34,3 +34,17 @@ async function getAll(req, res) {
 }
 
 module.exports = { save, get, getAll }
+
+async function getUserDrafts(req, res) {
+  try {
+    const draftService = require("../services/draftService")
+    const drafts = await draftService.getUserDrafts(req.params.userId, req.params.assessmentId)
+    res.json(drafts.map(function(d) {
+      return { questionId: d.question_id, language: d.language, code: d.code, savedAt: d.saved_at }
+    }))
+  } catch (err) {
+    res.status(500).json({ error: "Failed to get user drafts" })
+  }
+}
+
+module.exports.getUserDrafts = getUserDrafts

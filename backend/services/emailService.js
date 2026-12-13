@@ -100,4 +100,15 @@ async function sendAssessmentClosed(email, assessmentTitle) {
       emailButton("View My Assessments", "/my-assessments")))
 }
 
-module.exports = { sendBrevoEmail, sendWelcome, sendAssessmentClosed, sendAssessmentInvite, sendOrgInvite, sendResultsReady }
+module.exports = { sendBrevoEmail, sendWelcome, sendAssessmentClosed, sendAssessmentInvite, sendOrgInvite, sendResultsReady, sendPasswordReset }
+
+async function sendPasswordReset(email, name, token) {
+  var resetUrl = frontendUrl + "/reset-password?token=" + token
+  return sendBrevoEmail(email,
+    "Reset your CodeCourt password",
+    emailTemplate("Reset Password",
+      '<h2 style="color:black">Hi ' + name + ',</h2>' +
+      '<p style="color:gray;font-size:16px">You requested a password reset. Click the button below to set a new password. This link expires in 1 hour.</p>' +
+      '<div style="text-align:center;margin:30px 0"><a href="' + resetUrl + '" style="background:royalblue;color:white;padding:12px 30px;border-radius:6px;text-decoration:none;font-weight:bold">Reset Password</a></div>' +
+      '<p style="color:darkgray;font-size:12px">If you didn\'t request this, ignore this email.</p>'))
+}

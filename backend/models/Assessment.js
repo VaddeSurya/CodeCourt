@@ -11,6 +11,7 @@ const Assessment = sequelize.define("Assessment", {
   duration_minutes: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 60 },
   window_start: DataTypes.DATE,
   window_end: DataTypes.DATE,
+  schedule_mode: { type: DataTypes.TEXT, allowNull: false, defaultValue: "flexible" },
   status: { type: DataTypes.TEXT, allowNull: false, defaultValue: "draft" },
   created_by: { type: DataTypes.UUID, allowNull: false },
   clipboard_restricted: { type: DataTypes.BOOLEAN, defaultValue: false },

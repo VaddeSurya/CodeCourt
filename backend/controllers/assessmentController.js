@@ -15,9 +15,9 @@ async function checkOrgRole(orgId, userId, roles) {
 async function create(req, res) {
   const check = await checkOrgRole(req.params.orgId, req.user.id, ["owner", "author"])
   if (!check.allowed) return res.status(403).json({ error: check.error })
-  const { title, description, durationMinutes, windowStart, windowEnd, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess } = req.body
+  const { title, description, durationMinutes, windowStart, windowEnd, scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess } = req.body
   if (!title) return res.status(400).json({ error: "title is required" })
-  const assessment = await assessmentService.createAssessment(req.params.orgId, req.user.id, { title, description, durationMinutes, windowStart, windowEnd, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess })
+  const assessment = await assessmentService.createAssessment(req.params.orgId, req.user.id, { title, description, durationMinutes, windowStart, windowEnd, scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess })
   res.json(assessment)
 }
 

@@ -51,7 +51,7 @@ export default function Login() {
             </button>
           </form>
         </div>
-        <p className="mt-6 text-center text-sm text-gray-500">Don't have an account? <Link to="/register" className="text-blue-600 font-medium hover:underline">Create one</Link></p>
+        <p className="mt-6 text-center text-sm text-gray-500"><a href="/forgot-password" className="text-blue-600 hover:underline text-sm">Forgot password?</a></p><p className="text-sm text-gray-500 mt-2">Don't have an account? <Link to="/register" className="text-blue-600 font-medium hover:underline">Create one</Link></p>
       </div>
     </div>
   )

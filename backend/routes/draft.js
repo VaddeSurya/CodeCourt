@@ -7,5 +7,6 @@ router.use(authMiddleware)
 router.post("/", draftController.save)
 router.get("/", draftController.get)
 router.get("/all", draftController.getAll)
+router.get("/user/:assessmentId/:userId", draftController.getUserDrafts)
 
 module.exports = router

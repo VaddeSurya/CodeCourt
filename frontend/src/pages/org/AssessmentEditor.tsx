@@ -17,6 +17,7 @@ export default function AssessmentEditor() {
   const [duration, setDuration] = useState(60)
   const [windowStart, setWindowStart] = useState("")
   const [windowEnd, setWindowEnd] = useState("")
+  const [scheduleMode, setScheduleMode] = useState("fixed")
   const [status, setStatus] = useState("draft")
   const [assessmentQuestions, setAssessmentQuestions] = useState<any[]>([])
   const [invitations, setInvitations] = useState<any[]>([])
@@ -33,6 +34,11 @@ export default function AssessmentEditor() {
   const [orgMembers, setOrgMembers] = useState<{id:string,email:string,role:string}[]>([])
   const [error, setError] = useState("")
   const [resultsReleased, setResultsReleased] = useState(false)
+  const [attemptCount, setAttemptCount] = useState(0)
+  const [filterAllDone, setFilterAllDone] = useState(false)
+  const [filterClean, setFilterClean] = useState(false)
+  const [sortFastest, setSortFastest] = useState(false)
+  const [sortHighest, setSortHighest] = useState(false)
 
   function toLocalInput(utcString: string) {
     const d = new Date(utcString)
@@ -51,6 +57,7 @@ export default function AssessmentEditor() {
         setDuration(a.duration_minutes)
         setWindowStart(a.window_start ? toLocalInput(a.window_start) : "")
         setWindowEnd(a.window_end ? toLocalInput(a.window_end) : "")
+        setScheduleMode(a.schedule_mode || "fixed")
         setStatus(a.status)
         setClipboardRestricted(a.clipboard_restricted || false)
         setEditAccess(a.edit_access || "all")
@@ -59,6 +66,7 @@ export default function AssessmentEditor() {
         setAssessmentQuestions(a.questions || [])
         setInvitations(a.invitations || [])
         setResultsReleased(a.results_released || false)
+        setAttemptCount(a.attemptCount || 0)
       }).catch(() => navigate(`/org/${orgId}`))
     }
   }, [orgId, assessmentId, user])
@@ -85,7 +93,7 @@ export default function AssessmentEditor() {
     const data = {
       title: title.trim(), description: description.trim() || null,
       durationMinutes: duration, windowStart: windowStart || null,
-      windowEnd: windowEnd || null, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess,
+      windowEnd: windowEnd || null, scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess,
     }
     try {
       if (isEditing && assessmentId) {
@@ -223,20 +231,80 @@ export default function AssessmentEditor() {
           <label className="block text-sm font-semibold text-gray-600 mb-1">Description (optional)</label>
           <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="What this assessment covers..." className="w-full border px-3 py-2 rounded text-sm mb-4 focus:outline-none focus:border-blue-400 resize-none" />
 
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">Duration (minutes)</label>
-              <input type="number" value={duration} onChange={e => { const d = parseInt(e.target.value) || 60; setDuration(d); if (windowStart) { const start = new Date(windowStart); const end = new Date(start.getTime() + d * 60 * 1000); setWindowEnd(new Date(end.getTime() - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16)) } }} min={5} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">Window Start</label>
-              <input type="datetime-local" value={windowStart} onChange={e => { setWindowStart(e.target.value); if (e.target.value && duration) { const start = new Date(e.target.value); const end = new Date(start.getTime() + duration * 60 * 1000); setWindowEnd(new Date(end.getTime() - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16)) } }} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-600 mb-1">Window End (auto)</label>
-              <input type="datetime-local" value={windowEnd} readOnly className="w-full border px-3 py-2 rounded text-sm bg-gray-50 text-gray-500" />
+          <div className="mb-4">
+            <label className="block text-sm font-semibold text-gray-600 mb-2">Scheduling Mode</label>
+            <div className="flex gap-6">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="scheduleMode" checked={scheduleMode === "fixed"} onChange={() => setScheduleMode("fixed")} />
+                <span className="text-sm text-gray-700">Fixed Window</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="scheduleMode" checked={scheduleMode === "flexible"} onChange={() => setScheduleMode("flexible")} />
+                <span className="text-sm text-gray-700">Flexible Window</span>
+              </label>
             </div>
           </div>
+
+          {status === "published" && attemptCount > 0 && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+              <p className="text-xs text-amber-700">
+                <strong>{attemptCount}</strong> student{attemptCount > 1 ? "s have" : " has"} already started this assessment. Changing duration or timing here will only affect students who start after this change - it will not affect attempts already in progress.
+              </p>
+            </div>
+          )}
+
+          {scheduleMode === "fixed" && (
+            <div className="grid grid-cols-2 gap-4 mb-1">
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Start Time</label>
+                <input type="datetime-local" value={windowStart} onChange={e => setWindowStart(e.target.value)} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">End Time</label>
+                <input type="datetime-local" value={windowEnd} onChange={e => setWindowEnd(e.target.value)} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
+              </div>
+            </div>
+          )}
+          {scheduleMode === "fixed" && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+              <p className="text-xs font-semibold text-blue-800 mb-1">How Fixed Window works:</p>
+              <ul className="text-xs text-blue-700 list-disc ml-4 space-y-0.5">
+                <li>The exam clock is tied to the exact Start Time and End Time you set here.</li>
+                <li>Every student's timer ends at the same End Time, no matter when they open the page.</li>
+                <li>Example: Start 2:30 PM, End 3:30 PM. A student who opens at 3:00 PM only gets 30 minutes.</li>
+                <li>Use this when everyone must take the test in the same time slot (like a live exam hall).</li>
+              </ul>
+            </div>
+          )}
+
+          {scheduleMode === "flexible" && (
+            <div className="grid grid-cols-3 gap-4 mb-1">
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Open From</label>
+                <input type="datetime-local" value={windowStart} onChange={e => setWindowStart(e.target.value)} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Open Until</label>
+                <input type="datetime-local" value={windowEnd} onChange={e => setWindowEnd(e.target.value)} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-gray-600 mb-1">Duration (minutes)</label>
+                <input type="number" value={duration} onChange={e => setDuration(parseInt(e.target.value) || 60)} min={5} className="w-full border px-3 py-2 rounded text-sm focus:outline-none focus:border-blue-400" />
+              </div>
+            </div>
+          )}
+          {scheduleMode === "flexible" && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+              <p className="text-xs font-semibold text-blue-800 mb-1">How Flexible Window works:</p>
+              <ul className="text-xs text-blue-700 list-disc ml-4 space-y-0.5">
+                <li>Students can click "Start" anytime between Open From and Open Until.</li>
+                <li>Once a student clicks Start, they get the FULL Duration you set, no matter how close Open Until is.</li>
+                <li>Example: Open 9:00 AM - 11:00 PM, Duration 3 hours. A student starting at 10:00 PM still gets the full 3 hours (ending at 1:00 AM) - the exam is NOT cut short.</li>
+                <li>After Open Until passes, students who have not started yet will see "Expired" and cannot start. Students already in progress are not affected.</li>
+                <li>Use this when students can attempt anytime in a wide window (like a take-home test).</li>
+              </ul>
+            </div>
+          )}
 
           <div className="border-t pt-4 mt-4 mb-4">
             <h4 className="text-sm font-semibold text-gray-600 mb-3">Integrity Controls</h4>
@@ -341,37 +409,73 @@ export default function AssessmentEditor() {
             </div>
           )}
           {results && !results.noAccess && results.results?.length === 0 && <p className="text-gray-400">No attempts yet.</p>}
-          {results && !results.noAccess && results.results?.length > 0 && (
-            <div className="border rounded-lg overflow-hidden">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-gray-50 text-left text-xs text-gray-500 uppercase">
-                    <th className="px-4 py-3">Candidate</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Score</th>
-                    <th className="px-4 py-3">Started</th>
-                    <th className="px-4 py-3">Finished</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {results.results.map((r: any) => (
-                    <tr key={r.user.id} className="border-t hover:bg-gray-50 cursor-pointer" onClick={() => navigate('/org/' + orgId + '/assessments/' + assessmentId + '/results/' + r.user.id)}>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-sm text-blue-600 hover:underline">{r.user.name}</p>
-                        <p className="text-xs text-gray-400">{r.user.email}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`text-xs px-2 py-0.5 rounded ${r.status === "finished" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>{r.status}</span>
-                      </td>
-                      <td className="px-4 py-3 font-semibold">{r.totalScore} / {r.totalMarks}</td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{new Date(r.startedAt).toLocaleString()}</td>
-                      <td className="px-4 py-3 text-xs text-gray-500">{r.finishedAt ? new Date(r.finishedAt).toLocaleString() : "-"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          {results && !results.noAccess && results.results?.length > 0 && (() => {
+            let filtered = results.results
+            if (filterAllDone) filtered = filtered.filter((r: any) => r.questionResults.every((q: any) => q.best))
+            if (filterClean) filtered = filtered.filter((r: any) => (r.integrityViolations || 0) === 0)
+            const timeTaken = (r: any) => r.finishedAt ? new Date(r.finishedAt).getTime() - new Date(r.startedAt).getTime() : Infinity
+            if (sortHighest && sortFastest) {
+              // Primary: highest marks first. Tiebreaker: fastest time wins among equal scores.
+              filtered = [...filtered].sort((a: any, b: any) => (b.totalScore !== a.totalScore ? b.totalScore - a.totalScore : timeTaken(a) - timeTaken(b)))
+            } else if (sortFastest) {
+              filtered = [...filtered].sort((a: any, b: any) => timeTaken(a) - timeTaken(b))
+            } else if (sortHighest) {
+              filtered = [...filtered].sort((a: any, b: any) => b.totalScore - a.totalScore)
+            }
+            const showIntegrityFilter = clipboardRestricted || tabSwitchDetection
+            return (
+              <div>
+                <div className="flex items-center gap-2 mb-3 flex-wrap">
+                  <button type="button" onClick={() => { setFilterAllDone(false); setFilterClean(false) }} className={`px-3 py-1.5 rounded text-xs font-medium ${!filterAllDone && !filterClean ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"}`}>All</button>
+                  <button type="button" onClick={() => setFilterAllDone(v => !v)} className={`px-3 py-1.5 rounded text-xs font-medium ${filterAllDone ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"}`}>{filterAllDone ? "✓ " : ""}Completed All Questions</button>
+                  <button type="button" onClick={() => setSortHighest(s => !s)} className={`px-3 py-1.5 rounded text-xs font-medium ${sortHighest ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-600"}`}>{sortHighest ? "✓ Sorted by Highest Marks" : "Sort by Highest Marks"}</button>
+                  {showIntegrityFilter && (
+                    <button type="button" onClick={() => setFilterClean(v => !v)} className={`px-3 py-1.5 rounded text-xs font-medium ${filterClean ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-600"}`}>{filterClean ? "✓ " : ""}No Integrity Violations</button>
+                  )}
+                  <button type="button" onClick={() => setSortFastest(s => !s)} className={`px-3 py-1.5 rounded text-xs font-medium ${sortFastest ? "bg-purple-600 text-white" : "bg-gray-100 text-gray-600"}`}>{sortFastest ? "✓ Sorted by Fastest" : "Sort by Fastest"}</button>
+                </div>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-gray-50 text-left text-xs text-gray-500 uppercase">
+                        <th className="px-4 py-3">Candidate</th>
+                        <th className="px-4 py-3">Status</th>
+                        <th className="px-4 py-3">Score</th>
+                        <th className="px-4 py-3">Started</th>
+                        <th className="px-4 py-3">Finished</th>
+                        {showIntegrityFilter && <th className="px-4 py-3">Integrity</th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((r: any) => (
+                        <tr key={r.user.id} className="border-t hover:bg-gray-50 cursor-pointer" onClick={() => navigate('/org/' + orgId + '/assessments/' + assessmentId + '/results/' + r.user.id)}>
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-sm text-blue-600 hover:underline">{r.user.name}</p>
+                            <p className="text-xs text-gray-400">{r.user.email}</p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`text-xs px-2 py-0.5 rounded ${r.status === "finished" ? "bg-green-100 text-green-700" : "bg-blue-100 text-blue-700"}`}>{r.status}</span>
+                          </td>
+                          <td className="px-4 py-3 font-semibold">{r.totalScore} / {r.totalMarks}</td>
+                          <td className="px-4 py-3 text-xs text-gray-500">{new Date(r.startedAt).toLocaleString()}</td>
+                          <td className="px-4 py-3 text-xs text-gray-500">{r.finishedAt ? new Date(r.finishedAt).toLocaleString() : "-"}</td>
+                          {showIntegrityFilter && (
+                            <td className="px-4 py-3">
+                              {r.integrityViolations > 0 ? (
+                                <span className="text-xs px-2 py-0.5 rounded bg-red-100 text-red-700">{r.integrityViolations} flagged</span>
+                              ) : (
+                                <span className="text-xs px-2 py-0.5 rounded bg-green-100 text-green-700">Clean</span>
+                              )}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )
+          })()}
         </div>
       )}
     </div>

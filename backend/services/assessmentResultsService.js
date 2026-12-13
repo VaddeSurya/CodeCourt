@@ -1,4 +1,4 @@
-const { Assessment, AssessmentQuestion, Invitation, Attempt, Question, User, Submission, CaseResult, TestCase, Organisation } = require("../models")
+const { Assessment, AssessmentQuestion, Invitation, Attempt, Question, User, Submission, CaseResult, TestCase, Organisation, IntegrityEvent } = require("../models")
 
 function findBestSubmission(submissions, marks) {
   let bestSub = null
@@ -94,6 +94,9 @@ async function getAssessmentResults(assessmentId, orgId) {
   })
   const assessmentQuestions = await AssessmentQuestion.findAll({ where: { assessment_id: assessmentId } })
   const questionIds = assessmentQuestions.map(aq => aq.question_id)
+  const integrityEvents = await IntegrityEvent.findAll({ where: { assessment_id: assessmentId }, attributes: ["user_id"] })
+  const violationCounts = {}
+  for (const ev of integrityEvents) violationCounts[ev.user_id] = (violationCounts[ev.user_id] || 0) + 1
   const results = []
   for (const attempt of attempts) {
     const submissions = await Submission.findAll({
@@ -117,6 +120,7 @@ async function getAssessmentResults(assessmentId, orgId) {
       user: attempt.User.toJSON(), status: attempt.status,
       startedAt: attempt.started_at, finishedAt: attempt.finished_at,
       totalScore: Math.round(totalScore * 100) / 100, totalMarks,
+      integrityViolations: violationCounts[attempt.user_id] || 0,
       questionResults: assessmentQuestions.map(aq => ({
         questionId: aq.question_id, marks: aq.marks,
         best: bestByQuestion[aq.question_id] ? {
@@ -212,7 +216,7 @@ async function getAssessmentInfoForCandidate(assessmentId, userId, email) {
     assessment: {
       id: assessment.id, title: assessment.title, description: assessment.description,
       durationMinutes: assessment.duration_minutes, windowStart: assessment.window_start,
-      windowEnd: assessment.window_end, status: assessment.status,
+      windowEnd: assessment.window_end, scheduleMode: assessment.schedule_mode, status: assessment.status,
       clipboardRestricted: assessment.clipboard_restricted,
       tabSwitchDetection: assessment.tab_switch_detection,
       orgName: null,

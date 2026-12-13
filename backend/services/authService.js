@@ -1,5 +1,6 @@
 const bcrypt = require("bcrypt")
 const jwt = require("jsonwebtoken")
+const crypto = require("crypto")
 const config = require("../config")
 const emailService = require("./emailService")
 const { User } = require("../models")
@@ -31,6 +32,23 @@ async function getUserById(id) {
   return user
 }
 
+async function forgotPassword(email) {
+  const user = await User.findOne({ where: { email } })
+  if (!user) return
+  const token = crypto.randomBytes(32).toString("hex")
+  const expires = new Date(Date.now() + 60 * 60 * 1000)
+  await user.update({ reset_token: token, reset_token_expires: expires })
+  await emailService.sendPasswordReset(email, user.name, token)
+}
+
+async function resetPassword(token, newPassword) {
+  const user = await User.findOne({ where: { reset_token: token } })
+  if (!user) throw new Error("invalid or expired reset link")
+  if (new Date() > new Date(user.reset_token_expires)) throw new Error("reset link has expired")
+  const hash = await bcrypt.hash(newPassword, 10)
+  await user.update({ password_hash: hash, reset_token: null, reset_token_expires: null })
+}
+
 function generateToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, name: user.name, is_admin: user.is_admin || false },
@@ -44,7 +62,7 @@ function formatUser(user) {
 }
 
 async function checkPendingInvitations(userId, email) {
-  const { Invitation, Assessment } = require("./models") || require("../models")
+  const { Invitation, Assessment } = require("../models")
   try {
     const invitations = await Invitation.findAll({ where: { email } })
     if (invitations.length > 0) {
@@ -59,4 +77,4 @@ async function checkPendingInvitations(userId, email) {
   } catch (err) { console.error("checkPendingInvitations error:", err.message) }
 }
 
-module.exports = { registerUser, loginUser, getUserById, checkPendingInvitations }
+module.exports = { registerUser, loginUser, getUserById, forgotPassword, resetPassword, checkPendingInvitations }

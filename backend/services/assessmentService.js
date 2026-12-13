@@ -6,6 +6,7 @@ async function createAssessment(orgId, createdBy, data) {
     org_id: orgId, title: data.title, description: data.description || null,
     duration_minutes: data.durationMinutes || 60,
     window_start: data.windowStart || null, window_end: data.windowEnd || null,
+    schedule_mode: data.scheduleMode || "flexible",
     clipboard_restricted: data.clipboardRestricted || false,
     tab_switch_detection: data.tabSwitchDetection || false,
     edit_access: data.editAccess || "all",
@@ -35,7 +36,8 @@ async function getAssessmentDetail(assessmentId, orgId) {
     attributes: ["id", "email", "status", "sent_at"],
     order: [["sent_at", "DESC"]],
   })
-  return { ...assessment.toJSON(), questions, invitations }
+  const attemptCount = await Attempt.count({ where: { assessment_id: assessmentId } })
+  return { ...assessment.toJSON(), questions, invitations, attemptCount }
 }
 
 async function updateAssessment(assessmentId, orgId, data) {
@@ -47,6 +49,7 @@ async function updateAssessment(assessmentId, orgId, data) {
     duration_minutes: data.durationMinutes || assessment.duration_minutes,
     window_start: data.windowStart !== undefined ? data.windowStart : assessment.window_start,
     window_end: data.windowEnd !== undefined ? data.windowEnd : assessment.window_end,
+    schedule_mode: data.scheduleMode !== undefined ? data.scheduleMode : assessment.schedule_mode,
     clipboard_restricted: data.clipboardRestricted !== undefined ? data.clipboardRestricted : assessment.clipboard_restricted,
     tab_switch_detection: data.tabSwitchDetection !== undefined ? data.tabSwitchDetection : assessment.tab_switch_detection,
     edit_access: data.editAccess !== undefined ? data.editAccess : assessment.edit_access,
@@ -118,21 +121,28 @@ async function startAttempt(assessmentId, userId, email) {
   const assessment = await Assessment.findByPk(assessmentId)
   if (!assessment || assessment.status !== "published") return { error: "assessment is not available" }
   const now = new Date()
-  if (assessment.window_start && now < new Date(assessment.window_start)) return { error: "assessment has not started yet" }
-  if (assessment.window_end && now > new Date(assessment.window_end)) return { error: "assessment window has ended" }
   const existing = await Attempt.findOne({ where: { assessment_id: assessmentId, user_id: userId } })
   if (existing) {
     const questions = await getAssessmentQuestions(assessmentId)
-    return { existing: true, attempt: existing, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
+    return { existing: true, attempt: existing, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, scheduleMode: assessment.schedule_mode, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
   }
-  let endsAt = new Date(now.getTime() + assessment.duration_minutes * 60 * 1000)
-  if (assessment.window_end && new Date(assessment.window_end) < endsAt) {
+  // Window gating only blocks a brand-new attempt, never someone already in progress
+  if (assessment.window_start && now < new Date(assessment.window_start)) return { error: "assessment has not started yet" }
+  if (assessment.window_end && now > new Date(assessment.window_end)) return { error: "assessment window has ended" }
+  let endsAt
+  if (assessment.schedule_mode === "fixed" && assessment.window_end) {
+    // Fixed mode: everyone's exam ends at the exact same clock time, no matter when they start
     endsAt = new Date(assessment.window_end)
+  } else {
+    // Flexible mode: student gets the FULL duration once they start.
+    // window_end only controls the last moment a NEW attempt can be started (checked earlier in this function).
+    // It does NOT cut the exam short for someone already in progress.
+    endsAt = new Date(now.getTime() + assessment.duration_minutes * 60 * 1000)
   }
   const attempt = await Attempt.create({ assessment_id: assessmentId, user_id: userId, ends_at: endsAt })
   await invitation.update({ status: "started", user_id: userId })
   const questions = await getAssessmentQuestions(assessmentId)
-  return { attempt, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
+  return { attempt, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, scheduleMode: assessment.schedule_mode, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
 }
 
 async function getAttempt(assessmentId, userId) {
@@ -150,7 +160,7 @@ async function finishAttempt(assessmentId, userId) {
 async function getAssessmentQuestions(assessmentId) {
   return AssessmentQuestion.findAll({
     where: { assessment_id: assessmentId },
-    include: [{ model: Question, attributes: ["id", "title", "statement", "difficulty", "tags"] }],
+    include: [{ model: Question, attributes: ["id", "title", "statement", "difficulty", "tags", "starter_code"] }],
     order: [["position", "ASC"]],
   })
 }

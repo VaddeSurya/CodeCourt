@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
-import { getCandidateResults, getIntegrityEvents } from "../../services/api"
+import { getCandidateResults, getIntegrityEvents, getUserDrafts } from "../../services/api"
 import { useAuth } from "../../context/AuthContext"
 
 export default function CandidateResults() {
@@ -12,6 +12,7 @@ export default function CandidateResults() {
   const [expandedQ, setExpandedQ] = useState<string | null>(null)
   const [expandedSub, setExpandedSub] = useState<string | null>(null)
   const [events, setEvents] = useState<any[]>([])
+  const [drafts, setDrafts] = useState<any[]>([])
 
   useEffect(() => {
     if (!user) { navigate("/login"); return }
@@ -21,6 +22,7 @@ export default function CandidateResults() {
       .catch(() => navigate(`/org/${orgId}/assessments/${assessmentId}`))
       .finally(() => setLoading(false))
     if (orgId && assessmentId && userId) getIntegrityEvents(assessmentId, userId).then(setEvents).catch(() => [])
+    if (assessmentId && userId) getUserDrafts(assessmentId, userId).then(setDrafts).catch(() => [])
   }, [orgId, assessmentId, userId, user])
 
   if (!user) return null
@@ -73,6 +75,20 @@ export default function CandidateResults() {
             </div>
           ))}
         </div>
+      </div>}
+
+      
+      {drafts.length > 0 && <div className="mb-6 border rounded-lg p-4 bg-white">
+        <h2 className="text-lg font-semibold text-gray-700 mb-3">Saved Drafts (unsubmitted code)</h2>
+        {drafts.map((d: any) => (
+          <div key={d.questionId + d.language} className="mb-2 border rounded p-3">
+            <div className="flex justify-between items-center mb-1">
+              <span className="text-sm font-medium">Question: {d.questionId.slice(0,8)}... ({d.language})</span>
+              <span className="text-xs text-gray-400">Saved: {new Date(d.savedAt).toLocaleString()}</span>
+            </div>
+            <pre className="bg-gray-900 text-green-300 text-xs p-2 rounded max-h-32 overflow-y-auto">{d.code}</pre>
+          </div>
+        ))}
       </div>}
 
       <h2 className="text-lg font-semibold text-gray-700 mb-3">Questions ({data.questions.length})</h2>

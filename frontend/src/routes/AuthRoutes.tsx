@@ -1,20 +1,17 @@
-import { Route, Navigate } from "react-router-dom"
-import { useAuth } from "../context/AuthContext"
+import { Route } from "react-router-dom"
 import Login from "../pages/Login"
 import Register from "../pages/Register"
-
-function GuestOnly({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth()
-  if (loading) return <div className="flex items-center justify-center min-h-[50vh]"><div className="text-gray-400">Loading...</div></div>
-  if (user) return <Navigate to="/" replace />
-  return <>{children}</>
-}
+import ForgotPassword from "../pages/ForgotPassword"
+import ResetPassword from "../pages/ResetPassword"
+import GuestRoute from "./GuestRoute"
 
 export default function AuthRoutes() {
   return (
     <>
-      <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
-      <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
+      <Route path="/login" element={<GuestRoute><Login /></GuestRoute>} />
+      <Route path="/register" element={<GuestRoute><Register /></GuestRoute>} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
     </>
   )
 }

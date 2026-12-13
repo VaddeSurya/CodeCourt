@@ -29,3 +29,13 @@ async function getAllDrafts(userId, assessmentId) {
 }
 
 module.exports = { saveDraft, getDraft, getAllDrafts }
+
+async function getUserDrafts(userId, assessmentId) {
+  const { Draft } = require("../models")
+  return Draft.findAll({
+    where: { user_id: userId, assessment_id: assessmentId },
+    order: [["saved_at", "DESC"]]
+  })
+}
+
+module.exports.getUserDrafts = getUserDrafts

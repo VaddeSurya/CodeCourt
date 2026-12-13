@@ -71,9 +71,14 @@ export default function MyAssessments() {
   invitations.forEach((inv: any) => {
     const a = inv.Assessment
     if (!a) return
+    const myAttempt = attempts.find((att: any) => att.assessment.id === a.id)
+    if (myAttempt && myAttempt.status === "finished") return
     const windowClosed = a.window_end && now > new Date(a.window_end)
-    const alreadyAttempted = attempts.some((att: any) => att.assessment.id === a.id)
-    if (alreadyAttempted) return
+    if (inv.status === "started") {
+      // already in progress - keep showing it so the student can Continue, even past window_end
+      if (a.status === "published") upcoming.push(inv)
+      return
+    }
     if (windowClosed) { if (inv.status === "pending") missed.push(inv) }
     else { if (a.status === "published") upcoming.push(inv) }
   })

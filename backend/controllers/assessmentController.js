@@ -157,8 +157,8 @@ async function startAttempt(req, res) {
   try {
     const result = await assessmentService.startAttempt(req.params.assessmentId, req.user.id, req.user.email)
     if (result.error) return res.status(400).json({ error: result.error })
-    if (result.existing) return res.json({ message: "already started", attempt: result.attempt, questions: result.questions })
-    res.json({ attempt: result.attempt, questions: result.questions })
+    if (result.existing) return res.json({ message: "already started", attempt: result.attempt, questions: result.questions, assessment: result.assessment })
+    res.json({ attempt: result.attempt, questions: result.questions, assessment: result.assessment })
   } catch (err) {
     console.error("startAttempt error:", err.message)
     res.status(500).json({ error: "failed to start assessment" })

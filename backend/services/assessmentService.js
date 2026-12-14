@@ -1,12 +1,53 @@
 const { notifyUser, notifyAssessment } = require("../socket")
 const { Assessment, AssessmentQuestion, Invitation, Attempt, Question, User, Submission, CaseResult, TestCase, Organisation } = require("../models")
 
+// Validates the EFFECTIVE (final, already-merged) timing fields an assessment would be
+// saved with - called from both createAssessment and updateAssessment, after each has
+// worked out what the final scheduleMode/windowStart/windowEnd/durationMinutes would be
+// (so a partial edit that only changes one field is still checked against the other
+// field's current, unchanged value, not against "undefined").
+// Returns an error string, or null if everything is valid.
+function validateTiming({ scheduleMode, windowStart, windowEnd, durationMinutes }) {
+  const start = windowStart ? new Date(windowStart) : null
+  const end = windowEnd ? new Date(windowEnd) : null
+  if (windowStart && isNaN(start.getTime())) return "start time is not a valid date"
+  if (windowEnd && isNaN(end.getTime())) return "end time is not a valid date"
+
+  if (scheduleMode === "fixed") {
+    // Fixed Window has no meaning without both ends - window_end is what every
+    // student's exam clock is tied to (see startAttempt()), so leaving it out would
+    // silently fall back to treating the attempt like Flexible mode instead.
+    if (!start) return "Fixed Window requires a start time"
+    if (!end) return "Fixed Window requires an end time"
+  }
+
+  if (start && end && end.getTime() <= start.getTime()) {
+    return "end time must be after start time"
+  }
+
+  if (durationMinutes !== undefined && durationMinutes !== null) {
+    const d = Number(durationMinutes)
+    if (!Number.isFinite(d) || d <= 0) return "duration must be a positive number of minutes"
+  }
+
+  return null
+}
+
 async function createAssessment(orgId, createdBy, data) {
+  const effective = {
+    scheduleMode: data.scheduleMode || "flexible",
+    windowStart: data.windowStart || null,
+    windowEnd: data.windowEnd || null,
+    durationMinutes: data.durationMinutes || 60,
+  }
+  const timingError = validateTiming(effective)
+  if (timingError) return { error: timingError }
+
   return Assessment.create({
     org_id: orgId, title: data.title, description: data.description || null,
-    duration_minutes: data.durationMinutes || 60,
-    window_start: data.windowStart || null, window_end: data.windowEnd || null,
-    schedule_mode: data.scheduleMode || "flexible",
+    duration_minutes: effective.durationMinutes,
+    window_start: effective.windowStart, window_end: effective.windowEnd,
+    schedule_mode: effective.scheduleMode,
     clipboard_restricted: data.clipboardRestricted || false,
     tab_switch_detection: data.tabSwitchDetection || false,
     edit_access: data.editAccess || "all",
@@ -43,13 +84,23 @@ async function getAssessmentDetail(assessmentId, orgId) {
 async function updateAssessment(assessmentId, orgId, data) {
   const assessment = await Assessment.findOne({ where: { id: assessmentId, org_id: orgId } })
   if (!assessment) return null
+
+  const effective = {
+    scheduleMode: data.scheduleMode !== undefined ? data.scheduleMode : assessment.schedule_mode,
+    windowStart: data.windowStart !== undefined ? data.windowStart : assessment.window_start,
+    windowEnd: data.windowEnd !== undefined ? data.windowEnd : assessment.window_end,
+    durationMinutes: data.durationMinutes || assessment.duration_minutes,
+  }
+  const timingError = validateTiming(effective)
+  if (timingError) return { error: timingError }
+
   await assessment.update({
     title: data.title || assessment.title,
     description: data.description !== undefined ? data.description : assessment.description,
-    duration_minutes: data.durationMinutes || assessment.duration_minutes,
-    window_start: data.windowStart !== undefined ? data.windowStart : assessment.window_start,
-    window_end: data.windowEnd !== undefined ? data.windowEnd : assessment.window_end,
-    schedule_mode: data.scheduleMode !== undefined ? data.scheduleMode : assessment.schedule_mode,
+    duration_minutes: effective.durationMinutes,
+    window_start: effective.windowStart,
+    window_end: effective.windowEnd,
+    schedule_mode: effective.scheduleMode,
     clipboard_restricted: data.clipboardRestricted !== undefined ? data.clipboardRestricted : assessment.clipboard_restricted,
     tab_switch_detection: data.tabSwitchDetection !== undefined ? data.tabSwitchDetection : assessment.tab_switch_detection,
     edit_access: data.editAccess !== undefined ? data.editAccess : assessment.edit_access,

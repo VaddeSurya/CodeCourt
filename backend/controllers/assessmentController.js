@@ -18,6 +18,7 @@ async function create(req, res) {
   const { title, description, durationMinutes, windowStart, windowEnd, scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess } = req.body
   if (!title) return res.status(400).json({ error: "title is required" })
   const assessment = await assessmentService.createAssessment(req.params.orgId, req.user.id, { title, description, durationMinutes, windowStart, windowEnd, scheduleMode, clipboardRestricted, tabSwitchDetection, editAccess, viewAccess })
+  if (assessment && assessment.error) return res.status(400).json({ error: assessment.error })
   res.json(assessment)
 }
 
@@ -42,6 +43,7 @@ async function update(req, res) {
   if (!canEdit) return res.status(403).json({ error: "you don't have permission to edit this assessment" })
   const assessment = await assessmentService.updateAssessment(req.params.assessmentId, req.params.orgId, req.body)
   if (!assessment) return res.status(404).json({ error: "assessment not found" })
+  if (assessment.error) return res.status(400).json({ error: assessment.error })
   res.json(assessment)
 }
 

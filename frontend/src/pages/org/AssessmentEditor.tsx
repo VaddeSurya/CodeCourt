@@ -89,6 +89,21 @@ export default function AssessmentEditor() {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
     if (!orgId || !title.trim()) { setError("Title is required"); return }
+
+    // Catch obvious timing mistakes here, before even hitting the network - the server
+    // enforces the same rules (see assessmentService.js's validateTiming), so this is
+    // just for instant feedback. A Fixed Window assessment is meaningless without both
+    // times, and an End Time at or before Start Time silently produces a negative/zero
+    // length exam (this is exactly the bug that slipped through before this check existed).
+    if (scheduleMode === "fixed" && !windowStart) { setError("Fixed Window requires a Start Time"); return }
+    if (scheduleMode === "fixed" && !windowEnd) { setError("Fixed Window requires an End Time"); return }
+    if (windowStart && windowEnd && new Date(windowEnd).getTime() <= new Date(windowStart).getTime()) {
+      setError("End Time must be after Start Time"); return
+    }
+    if (scheduleMode === "flexible" && (!Number.isFinite(duration) || duration <= 0)) {
+      setError("Duration must be a positive number of minutes"); return
+    }
+
     setSaving(true); setError("")
     const data = {
       title: title.trim(), description: description.trim() || null,

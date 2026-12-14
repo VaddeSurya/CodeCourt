@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useNavigate, Link } from "react-router-dom"
 import { getMyInvitations, getMyAttempts, getMyOrgs, getOrgAssessments } from "../services/api"
 import { useAuth } from "../context/AuthContext"
+import { effectiveDurationMinutes } from "../utils/formatters"
 
 function Countdown({ targetTime }: { targetTime: string }) {
   const [now, setNow] = useState(new Date())
@@ -21,6 +22,18 @@ function Countdown({ targetTime }: { targetTime: string }) {
   if (hours > 0) return <span>Starts in {hours}h {mins}m</span>
   if (mins > 0) return <span>Starts in {mins}m {secs}s</span>
   return <span>Starts in {secs}s</span>
+}
+
+// For an invitation the student has already started, show the duration actually honored for
+// THEIR attempt (frozen started_at/ends_at), not the assessment's current duration_minutes -
+// an owner edit after they started must not retroactively relabel their in-progress exam.
+function displayDurationMinutes(inv: any): number {
+  if (inv.myAttempt && inv.myAttempt.startedAt && inv.myAttempt.endsAt) {
+    return Math.round((new Date(inv.myAttempt.endsAt).getTime() - new Date(inv.myAttempt.startedAt).getTime()) / 60000)
+  }
+  // Not started yet - fall back to the assessment's effective duration (handles Fixed Window
+  // mode, where duration_minutes is just an unused default and the real length is the window).
+  return effectiveDurationMinutes(inv.Assessment)
 }
 
 export default function MyAssessments() {
@@ -140,7 +153,7 @@ export default function MyAssessments() {
                     <div>
                       <p className="font-semibold text-gray-900">{a.title}</p>
                       <div className="flex gap-4 mt-2 text-xs text-gray-400">
-                        <span className="flex items-center gap-1"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{a.duration_minutes} min</span>
+                        <span className="flex items-center gap-1"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{displayDurationMinutes(inv)} min</span>
                         {a.window_end && <span>Closes: {new Date(a.window_end).toLocaleString()}</span>}
                       </div>
                     </div>
@@ -202,7 +215,7 @@ export default function MyAssessments() {
                     <div>
                       <p className="font-semibold text-gray-600">{a.title}</p>
                       <div className="flex gap-4 mt-2 text-xs text-gray-400">
-                        <span>{a.duration_minutes} min</span>
+                        <span>{effectiveDurationMinutes(a)} min</span>
                         {a.window_end && <span>Closed: {new Date(a.window_end).toLocaleString()}</span>}
                       </div>
                     </div>
@@ -224,7 +237,7 @@ export default function MyAssessments() {
                     <p className="font-semibold text-gray-900">{a.title}</p>
                     <p className="text-xs text-blue-600 mt-0.5">{a.orgName}</p>
                     <div className="flex gap-4 mt-2 text-xs text-gray-400">
-                      <span>{a.duration_minutes} min</span>
+                      <span>{effectiveDurationMinutes(a)} min</span>
                       {a.window_start && <span>Opens: {new Date(a.window_start).toLocaleString()}</span>}
                     </div>
                   </div>

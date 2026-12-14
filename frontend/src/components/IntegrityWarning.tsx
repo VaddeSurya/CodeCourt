@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 
 interface Props {
-  type: "clipboard" | "tab_return"
+  type: "clipboard" | "tab_return" | "question_added"
   awaySeconds?: number
   onClose: () => void
 }
@@ -17,7 +17,16 @@ export default function IntegrityWarning({ type, awaySeconds, onClose }: Props) 
   if (!visible) return null
 
   return (
-    <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-red-600 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse">
+    <div className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 ${type === "question_added" ? "bg-blue-600" : "bg-red-600"} text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-3 animate-pulse`}>
+      {type === "question_added" && (
+        <>
+          <span className="text-xl">ℹ</span>
+          <div>
+            <p className="font-semibold text-sm">New question added</p>
+            <p className="text-xs opacity-80">A new question has been added to this assessment.</p>
+          </div>
+        </>
+      )}
       {type === "clipboard" && (
         <>
           <span className="text-xl">⚠</span>

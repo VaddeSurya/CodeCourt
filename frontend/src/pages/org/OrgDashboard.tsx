@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { useParams, Link, useNavigate } from "react-router-dom"
 import { getOrg, getOrgMembers, getOrgQuestions, getOrgAssessments, inviteMember, removeMember, updateMemberRole } from "../../services/api"
 import { useAuth } from "../../context/AuthContext"
+import { effectiveDurationMinutes } from "../../utils/formatters"
 
 export default function OrgDashboard() {
   const { orgId } = useParams()
@@ -142,7 +143,7 @@ export default function OrgDashboard() {
                     <div>
                       <p className="font-medium text-gray-900">{a.title}</p>
                       <div className="flex gap-3 mt-2 text-xs text-gray-400">
-                        <span className="flex items-center gap-1"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{a.duration_minutes} min</span>
+                        <span className="flex items-center gap-1"><svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>{effectiveDurationMinutes(a)} min</span>
                         {a.window_start && <span>Opens: {new Date(a.window_start).toLocaleString()}</span>}
                         {a.window_end && <span>Closes: {new Date(a.window_end).toLocaleString()}</span>}
                       </div>

@@ -17,6 +17,24 @@ import ConnectionBanner from "../components/ConnectionBanner"
 
 const DEFAULT_CODE: Record<string, string> = { python: "# Write your code here\n", javascript: "// Write your code here\n", cpp: "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your code here\n    return 0;\n}\n", java: "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        // Write your code here\n    }\n}\n" }
 
+// An in-page confirmation instead of the native confirm() dialog - a native dialog steals
+// window focus, which fires a `blur` event and triggers a false tab-switch violation.
+function FinishConfirmModal({ notAttempted, onCancel, onConfirm }: { notAttempted: number; onCancel: () => void; onConfirm: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center">
+      <div className="bg-gray-900 border border-gray-700 rounded-lg shadow-xl p-6 max-w-sm w-full mx-4">
+        <p className="text-white font-semibold mb-2">Are you sure you want to finish?</p>
+        {notAttempted > 0 && <p className="text-gray-300 text-sm mb-2">{notAttempted} question(s) unanswered.</p>}
+        <p className="text-gray-300 text-sm mb-5">You cannot come back.</p>
+        <div className="flex justify-end gap-3">
+          <button onClick={onCancel} className="px-4 py-1.5 rounded-full bg-gray-700 text-white text-sm font-medium hover:bg-gray-600">Cancel</button>
+          <button onClick={onConfirm} className="px-4 py-1.5 rounded-full bg-blue-500 text-white text-sm font-medium hover:bg-blue-600">OK</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function TakeAssessment() {
   const { assessmentId } = useParams()
   const { user } = useAuth()
@@ -42,7 +60,8 @@ export default function TakeAssessment() {
   const [starting, setStarting] = useState(false)
   const [tab, setTab] = useState<"examples" | "custom" | "submit">("examples")
   const [submitted, setSubmitted] = useState<Record<number, any>>({})
-  const [warning, setWarning] = useState<{ type: "clipboard" | "tab_return"; away?: number } | null>(null)
+  const [warning, setWarning] = useState<{ type: "clipboard" | "tab_return" | "question_added"; away?: number } | null>(null)
+  const [finishConfirmOpen, setFinishConfirmOpen] = useState(false)
   const [timeWarning, setTimeWarning] = useState("")
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const warned5 = useRef(false)
@@ -134,7 +153,9 @@ export default function TakeAssessment() {
     function onQuestionAdded(data: any) {
       if (data.assessmentId === assessmentId) {
         getAttemptStatus(assessmentId!).then(res => { if (res.questions) setQuestions(res.questions) }).catch(() => {})
-        alert("A new question has been added!")
+        // Use an in-page banner instead of a native alert() - native alert/confirm dialogs
+        // steal window focus, which triggers a false "tab switch" integrity violation.
+        setWarning({ type: "question_added" })
       }
     }
     socket.on("question-added", onQuestionAdded)
@@ -219,12 +240,15 @@ export default function TakeAssessment() {
       for (let i = 0; i < 15; i++) { await new Promise(r => setTimeout(r, 2000)); const res = await getSubmission(submissionId); setResult({ type: "submit", data: res }); if (res.status === "judged" || res.status === "failed") { setSubmitted(prev => ({ ...prev, [currentIndex]: { verdict: res.verdict, passedCount: res.passedCount, totalCount: res.totalCount } })); break } }
     } catch {} setProcessing(false)
   }
-  async function handleFinish() {
+  function handleFinish() {
     if (!assessmentId) return
-    var msg = "Are you sure you want to finish?"
-    if (notAttempted > 0) msg += "\n\n" + notAttempted + " question(s) unanswered."
-    msg += "\n\nYou cannot come back."
-    if (!confirm(msg)) return
+    // Show an in-page confirmation instead of the native confirm() dialog - a native dialog
+    // steals window focus, which fires a `blur` event and triggers a false tab-switch violation.
+    setFinishConfirmOpen(true)
+  }
+  async function confirmFinish() {
+    setFinishConfirmOpen(false)
+    if (!assessmentId) return
     if (curQId) { draft.cancelDebounce(); await draft.saveNow(curQId, language, code) }
     try { await finishAttempt(assessmentId); setPhase("finished") } catch {}
   }
@@ -243,6 +267,7 @@ export default function TakeAssessment() {
     <div className="h-screen flex flex-col">
       <ConnectionBanner />
       {warning && <IntegrityWarning type={warning.type} awaySeconds={warning.away} onClose={() => setWarning(null)} />}
+      {finishConfirmOpen && <FinishConfirmModal notAttempted={notAttempted} onCancel={() => setFinishConfirmOpen(false)} onConfirm={confirmFinish} />}
       {timeWarning && <div className="bg-yellow-500 text-black text-center py-2 text-sm font-bold animate-pulse">{timeWarning}</div>}
       <AssessmentHeader timeLeft={timeLeft} timeLeftSecs={timeLeftSecs} submittedCount={submittedCount} totalQuestions={questions.length} onFinish={handleFinish} leftContent={<><span className="font-bold">Assessment</span>{integrityBadges}</>} />
       <AssessmentOverview questions={questions} submittedResults={submitted} hasDraft={checkDraft} totalMarks={totalMarks} onSelect={switchQuestion} />
@@ -254,6 +279,7 @@ export default function TakeAssessment() {
     <div className="h-screen flex flex-col">
       <ConnectionBanner />
       {warning && <IntegrityWarning type={warning.type} awaySeconds={warning.away} onClose={() => setWarning(null)} />}
+      {finishConfirmOpen && <FinishConfirmModal notAttempted={notAttempted} onCancel={() => setFinishConfirmOpen(false)} onConfirm={confirmFinish} />}
       {timeWarning && <div className="bg-yellow-500 text-black text-center py-2 text-sm font-bold animate-pulse">{timeWarning}</div>}
       <AssessmentHeader timeLeft={timeLeft} timeLeftSecs={timeLeftSecs} submittedCount={submittedCount} totalQuestions={questions.length} onFinish={handleFinish}
         leftContent={<><button onClick={() => switchQuestion(-1)} className="text-gray-300 hover:text-white text-sm">Overview</button><span className="font-bold">Q{currentIndex + 1}. {curQ?.Question?.title}</span><span className="text-xs bg-white/20 px-2 py-0.5 rounded">{curQ?.marks} marks</span>{integrityBadges}</>}

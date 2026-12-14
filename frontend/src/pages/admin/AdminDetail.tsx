@@ -1,4 +1,5 @@
 import { getAdminAssessmentDetail } from "../../services/api"
+import { effectiveDurationMinutes } from "../../utils/formatters"
 
 interface Props {
   detail: any
@@ -52,7 +53,7 @@ export default function AdminDetail({ detail, detailType, onClose, onShowAssessm
       {detailType === "assessment" && (
         <div>
           <p className="text-sm text-gray-600 mb-1">Org: {detail.Organisation?.name} · Created by: {detail.Creator?.name}</p>
-          <p className="text-sm text-gray-600 mb-3">Status: {detail.status} · Duration: {detail.duration_minutes}min · Total marks: {detail.totalMarks}</p>
+          <p className="text-sm text-gray-600 mb-3">Status: {detail.status} · Duration: {effectiveDurationMinutes(detail)}min · Total marks: {detail.totalMarks}</p>
           <h3 className="text-sm font-semibold mb-2">Questions ({detail.questions?.length || 0})</h3>
           {detail.questions?.map((q: any) => <p key={q.id} className="text-sm text-gray-700 ml-2">• {q.Question?.title} — {q.marks} marks</p>)}
           <h3 className="text-sm font-semibold mt-3 mb-2">Results ({detail.results?.length || 0})</h3>

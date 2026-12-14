@@ -278,7 +278,8 @@ async function previewAssessment(req, res) {
   res.json({
     assessment: {
       id: assessment.id, title: assessment.title, description: assessment.description,
-      durationMinutes: assessment.duration_minutes, windowStart: assessment.window_start,
+      durationMinutes: assessment.duration_minutes, scheduleMode: assessment.schedule_mode,
+      windowStart: assessment.window_start,
       windowEnd: assessment.window_end, clipboardRestricted: assessment.clipboard_restricted,
       tabSwitchDetection: assessment.tab_switch_detection,
     },

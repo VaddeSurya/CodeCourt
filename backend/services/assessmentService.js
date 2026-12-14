@@ -18,7 +18,7 @@ async function createAssessment(orgId, createdBy, data) {
 async function getOrgAssessments(orgId) {
   return Assessment.findAll({
     where: { org_id: orgId },
-    attributes: ["id", "title", "status", "duration_minutes", "window_start", "window_end", "created_at"],
+    attributes: ["id", "title", "status", "duration_minutes", "schedule_mode", "window_start", "window_end", "created_at"],
     order: [["created_at", "DESC"]],
   })
 }
@@ -109,9 +109,25 @@ async function inviteCandidatesBulk(assessmentId, emails) {
 }
 
 async function getMyInvitations(userId, email) {
-  return Invitation.findAll({
+  const invitations = await Invitation.findAll({
     where: { email, status: ["pending", "started"] },
-    include: [{ model: Assessment, attributes: ["id", "title", "duration_minutes", "window_start", "window_end", "status"] }],
+    include: [{ model: Assessment, attributes: ["id", "title", "duration_minutes", "schedule_mode", "window_start", "window_end", "status"] }],
+  })
+  // For already-started invitations, attach this student's own attempt (started_at/ends_at),
+  // frozen at the moment they started - so the list can show the duration actually honored
+  // for them instead of the assessment's current (possibly since-edited) duration_minutes.
+  const startedIds = invitations.filter(inv => inv.status === "started").map(inv => inv.Assessment.id)
+  const attempts = startedIds.length
+    ? await Attempt.findAll({ where: { assessment_id: startedIds, user_id: userId }, attributes: ["assessment_id", "started_at", "ends_at"] })
+    : []
+  const attemptByAssessmentId = Object.fromEntries(attempts.map(a => [a.assessment_id, a]))
+  return invitations.map(inv => {
+    const plain = inv.toJSON()
+    const attempt = attemptByAssessmentId[plain.Assessment.id]
+    if (attempt) {
+      plain.myAttempt = { startedAt: attempt.started_at, endsAt: attempt.ends_at }
+    }
+    return plain
   })
 }
 
@@ -119,14 +135,16 @@ async function startAttempt(assessmentId, userId, email) {
   const invitation = await Invitation.findOne({ where: { assessment_id: assessmentId, email } })
   if (!invitation) return { error: "you are not invited to this assessment" }
   const assessment = await Assessment.findByPk(assessmentId)
-  if (!assessment || assessment.status !== "published") return { error: "assessment is not available" }
+  if (!assessment) return { error: "assessment is not available" }
   const now = new Date()
   const existing = await Attempt.findOne({ where: { assessment_id: assessmentId, user_id: userId } })
   if (existing) {
     const questions = await getAssessmentQuestions(assessmentId)
     return { existing: true, attempt: existing, questions, assessment: { title: assessment.title, durationMinutes: assessment.duration_minutes, windowEnd: assessment.window_end, scheduleMode: assessment.schedule_mode, clipboard_restricted: assessment.clipboard_restricted, tab_switch_detection: assessment.tab_switch_detection } }
   }
-  // Window gating only blocks a brand-new attempt, never someone already in progress
+  // Status and window gating only block a brand-new attempt, never someone already in progress -
+  // an owner closing the assessment or window_end passing must not kick out a student mid-exam.
+  if (assessment.status !== "published") return { error: "assessment is not available" }
   if (assessment.window_start && now < new Date(assessment.window_start)) return { error: "assessment has not started yet" }
   if (assessment.window_end && now > new Date(assessment.window_end)) return { error: "assessment window has ended" }
   let endsAt

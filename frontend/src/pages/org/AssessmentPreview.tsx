@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useParams, Link } from "react-router-dom"
 import { previewAssessment } from "../../services/api"
+import { effectiveDurationMinutes } from "../../utils/formatters"
 
 const DEFAULT_CODE: Record<string, string> = {
   python: "# Write your code here\n",
@@ -53,7 +54,7 @@ export default function AssessmentPreview() {
             <div className="border rounded-lg divide-y mb-4">
               <div className="flex justify-between px-4 py-2.5"><span className="text-sm text-gray-500">Questions</span><span className="text-sm font-semibold">{data.questionCount}</span></div>
               <div className="flex justify-between px-4 py-2.5"><span className="text-sm text-gray-500">Total Marks</span><span className="text-sm font-semibold">{data.totalMarks}</span></div>
-              <div className="flex justify-between px-4 py-2.5"><span className="text-sm text-gray-500">Duration</span><span className="text-sm font-semibold">{a.durationMinutes} minutes</span></div>
+              <div className="flex justify-between px-4 py-2.5"><span className="text-sm text-gray-500">Duration</span><span className="text-sm font-semibold">{effectiveDurationMinutes(a)} minutes</span></div>
               <div className="flex justify-between px-4 py-2.5"><span className="text-sm text-gray-500">Languages</span><span className="text-sm font-semibold">{data.languages?.join(", ")}</span></div>
               <div className="flex justify-between px-4 py-2.5"><span className="text-sm text-gray-500">Scoring</span><span className="text-sm font-semibold">Best submission per question</span></div>
             </div>
@@ -95,7 +96,7 @@ export default function AssessmentPreview() {
         </div>
         <div className="flex items-center gap-4">
           <span className="text-xs text-gray-400">0/{questions.length} submitted</span>
-          <span className="font-mono text-green-400 font-bold">{String(a.durationMinutes).padStart(2, "0")}:00</span>
+          <span className="font-mono text-green-400 font-bold">{String(effectiveDurationMinutes(a)).padStart(2, "0")}:00</span>
           <button className="bg-red-500 text-white px-3 py-1 rounded text-xs font-semibold opacity-50 cursor-not-allowed">Finish</button>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { effectiveDurationMinutes } from "../utils/formatters"
+
 interface Props {
   info: any
   onStart: () => void
@@ -37,7 +39,7 @@ export default function AssessmentInfoScreen({ info, onStart, starting }: Props)
             </div>
             <div className="flex justify-between px-4 py-2.5">
               <span className="text-sm text-gray-500">Duration</span>
-              <span className="text-sm font-semibold">{a.durationMinutes} minutes</span>
+              <span className="text-sm font-semibold">{effectiveDurationMinutes(a)} minutes</span>
             </div>
             <div className="flex justify-between px-4 py-2.5">
               <span className="text-sm text-gray-500">Languages</span>

@@ -156,10 +156,16 @@ async function getMyAttempts(userId) {
         if (best) totalScore += (best.score_fraction || 0) * (aq.marks || 0)
       }
     }
+    // Use the duration actually honored for THIS attempt (frozen at start time via started_at/ends_at),
+    // not the assessment's current duration_minutes - an owner edit after the fact must not retroactively
+    // change what's shown for a past attempt.
+    const actualDurationMinutes = attempt.started_at && attempt.ends_at
+      ? Math.round((new Date(attempt.ends_at).getTime() - new Date(attempt.started_at).getTime()) / 60000)
+      : a.duration_minutes
     results.push({
       attemptId: attempt.id, status: attempt.status,
       startedAt: attempt.started_at, endsAt: attempt.ends_at, finishedAt: attempt.finished_at,
-      assessment: { id: a.id, title: a.title, durationMinutes: a.duration_minutes, orgName: a.Organisation ? a.Organisation.name : null, resultsReleased: a.results_released || false },
+      assessment: { id: a.id, title: a.title, durationMinutes: actualDurationMinutes, orgName: a.Organisation ? a.Organisation.name : null, resultsReleased: a.results_released || false },
       totalMarks, totalScore: Math.round(totalScore * 100) / 100,
     })
   }
@@ -173,10 +179,16 @@ async function getMyAssessmentResults(userId, assessmentId) {
   if (!assessment) return null
   if (!assessment.results_released) return { pending: true, message: "Results have not been released yet" }
   const { questionsData, totalScore, totalMarks } = await getDetailedQuestions(assessmentId, userId, null, false)
+  // Use the duration actually honored for THIS attempt (frozen at start time via started_at/ends_at),
+  // not the assessment's current duration_minutes - the owner may have edited the timing since this
+  // student took the exam, and that edit must not retroactively change what's shown for past attempts.
+  const actualDurationMinutes = attempt.started_at && attempt.ends_at
+    ? Math.round((new Date(attempt.ends_at).getTime() - new Date(attempt.started_at).getTime()) / 60000)
+    : assessment.duration_minutes
   return {
     attemptId: attempt.id, status: attempt.status,
     startedAt: attempt.started_at, finishedAt: attempt.finished_at,
-    assessment: { id: assessment.id, title: assessment.title, durationMinutes: assessment.duration_minutes, orgName: assessment.Organisation ? assessment.Organisation.name : null },
+    assessment: { id: assessment.id, title: assessment.title, durationMinutes: actualDurationMinutes, orgName: assessment.Organisation ? assessment.Organisation.name : null },
     totalScore, totalMarks, questions: questionsData,
   }
 }

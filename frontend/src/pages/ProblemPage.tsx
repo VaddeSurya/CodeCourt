@@ -8,7 +8,7 @@ import LanguageSelector from "../components/LanguageSelector"
 import DifficultyBadge from "../components/DifficultyBadge"
 import TestCaseResults from "../components/TestCaseResults"
 
-const DEFAULT_CODE: Record<string, string> = { python: "# Write your code here\n", javascript: "// Write your code here\n", cpp: "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your code here\n    return 0;\n}\n", java: "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        // Write your code here\n    }\n}\n" }
+const DEFAULT_CODE: Record<string, string> = { python: "# Write your code here\n", javascript: "// Write your code here\n", typescript: "// Write your code here\n", cpp: "#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your code here\n    return 0;\n}\n", c: "#include <stdio.h>\n\nint main() {\n    // Write your code here\n    return 0;\n}\n", java: "import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        // Write your code here\n    }\n}\n", csharp: "using System;\n\nclass Program {\n    static void Main() {\n        // Write your code here\n    }\n}\n", go: "package main\n\nimport \"fmt\"\n\nfunc main() {\n    // Write your code here\n}\n", rust: "fn main() {\n    // Write your code here\n}\n", php: "<?php\n// Write your code here\n" }
 
 export default function ProblemPage() {
   const { id: questionId } = useParams()

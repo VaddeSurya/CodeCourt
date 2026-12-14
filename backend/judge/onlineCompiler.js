@@ -12,12 +12,18 @@
 const BASE = "https://api.onlinecompiler.io/api"
 
 // CodeCourt's internal language id -> OnlineCompiler.io compiler id.
-// (Only the 4 languages CodeCourt actually offers - see frontend/src/utils/constants.ts.)
+// Keep this in sync with frontend/src/utils/constants.ts's LANGUAGES array.
 const COMPILER_MAP = {
   python: "python-3.14",
   javascript: "nodejs-24",
   cpp: "g++-15",
   java: "openjdk-25",
+  c: "gcc-15",
+  csharp: "dotnet-csharp-10",
+  go: "go-1.26",
+  rust: "rust-1.93",
+  php: "php-8.5",
+  typescript: "typescript-deno",
 }
 
 // Free plan's cap on tests-per-request for /api/run-tests/ - batches larger than

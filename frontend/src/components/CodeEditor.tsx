@@ -13,8 +13,14 @@ interface CodeEditorProps {
 const monacoLang: Record<string, string> = {
   python: "python",
   javascript: "javascript",
+  typescript: "typescript",
   cpp: "cpp",
+  c: "c",
   java: "java",
+  csharp: "csharp",
+  go: "go",
+  rust: "rust",
+  php: "php",
 }
 
 export default function CodeEditor({ language, code, onChange, height = "250px", clipboardRestricted = false, onClipboardBlocked }: CodeEditorProps) {

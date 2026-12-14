@@ -165,10 +165,16 @@ export default function AssessmentPreview() {
         <div className="flex-1 flex flex-col">
           <div className="bg-gray-50 px-4 py-2 flex items-center gap-3 border-b">
             <select value={language} onChange={e => setLanguage(e.target.value)} className="border px-2 py-1 rounded text-sm">
-              <option value="python">Python 3.12</option>
-              <option value="javascript">Node.js 20</option>
-              <option value="cpp">C++ (GCC 13)</option>
-              <option value="java">Java 21</option>
+              <option value="python">Python 3.14</option>
+              <option value="javascript">Node.js 24</option>
+              <option value="typescript">TypeScript (Deno)</option>
+              <option value="cpp">C++ (G++ 15)</option>
+              <option value="c">C (GCC 15)</option>
+              <option value="java">Java (OpenJDK 25)</option>
+              <option value="csharp">C# (.NET 10)</option>
+              <option value="go">Go 1.26</option>
+              <option value="rust">Rust 1.93</option>
+              <option value="php">PHP 8.5</option>
             </select>
             <span className="text-xs text-gray-400">Preview only — code cannot be run</span>
           </div>

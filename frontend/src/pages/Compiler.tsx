@@ -8,8 +8,14 @@ import LanguageSelector from "../components/LanguageSelector"
 const DEFAULT_CODE: Record<string, string> = {
   python: "# Write your Python code here\nprint('Hello World')\n",
   javascript: "// Write your JavaScript code here\nconsole.log('Hello World')\n",
+  typescript: "// Write your TypeScript code here\nconsole.log('Hello World')\n",
   cpp: "// Write your C++ code here\n#include <iostream>\nusing namespace std;\nint main() {\n    cout << \"Hello World\" << endl;\n    return 0;\n}\n",
-  java: "// Write your Java code here\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello World\");\n    }\n}\n"
+  c: "// Write your C code here\n#include <stdio.h>\nint main() {\n    printf(\"Hello World\\n\");\n    return 0;\n}\n",
+  java: "// Write your Java code here\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello World\");\n    }\n}\n",
+  csharp: "// Write your C# code here\nusing System;\nclass Program {\n    static void Main() {\n        Console.WriteLine(\"Hello World\");\n    }\n}\n",
+  go: "// Write your Go code here\npackage main\nimport \"fmt\"\nfunc main() {\n    fmt.Println(\"Hello World\")\n}\n",
+  rust: "// Write your Rust code here\nfn main() {\n    println!(\"Hello World\");\n}\n",
+  php: "<?php\n// Write your PHP code here\necho \"Hello World\\n\";\n",
 }
 
 export default function Compiler() {
@@ -38,7 +44,7 @@ export default function Compiler() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">Online Compiler</h1>
-            <p className="text-gray-500 text-sm mt-1">Python 3.12 · Node.js 20 · C++ (GCC) · Java 21</p>
+            <p className="text-gray-500 text-sm mt-1">Python 3.14 · Node.js 24 · TypeScript · C++ (G++ 15) · C · Java (OpenJDK 25) · C# · Go · Rust · PHP</p>
           </div>
           <div className="flex items-center gap-3">
             <LanguageSelector language={selectedLanguage} onChange={handleLanguageChange} />

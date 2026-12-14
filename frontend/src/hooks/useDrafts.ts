@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback } from "react"
 import { saveDraft, getDraft, getAllDrafts } from "../services/api"
+import { LANGUAGES } from "../utils/constants"
 
 const DEBOUNCE_MS = 2000
 
@@ -58,7 +59,7 @@ export function useDrafts(assessmentId: string | null | undefined) {
   }
 
   function hasDraft(questionId: string) {
-    return ["python", "javascript", "cpp", "java"].some(l => !!drafts[`${questionId}-${l}`])
+    return LANGUAGES.some(l => !!drafts[`${questionId}-${l}`])
   }
 
   return { status, drafts, loadAll, loadOne, saveNow, saveDebounced, cancelDebounce, getCached, hasDraft }

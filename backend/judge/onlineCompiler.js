@@ -46,23 +46,70 @@ function compilerFor(language) {
   return compiler
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+// Retries only transient failures, a limited number of times, then gives up for
+// good - it does NOT retry forever:
+//   - a 429 (rate-limited, account busy, OR the monthly run quota is used up -
+//     OnlineCompiler.io answers all three of those the same way with 429, so
+//     there is no way to tell "quota exhausted" apart from "briefly busy" from
+//     the status code alone)
+//   - a 5xx on their side
+//   - the request never reaching them at all (no internet, DNS failure,
+//     connection refused/reset, timeout - fetch() itself throws for these)
+// A permanent problem (bad/missing API key -> 401, malformed request -> 400,
+// unsupported language, etc.) is never retried - it fails immediately.
+//
+// If quota is genuinely exhausted or the internet is down for longer than these
+// few retries cover (~11 seconds total), this still gives up and throws - by
+// design. Retrying for minutes/hours would just leave a student staring at a
+// spinner; better to fail clearly so worker.js can mark the submission as
+// errored instead of leaving it stuck, and so "Run" can show a clear message.
+const MAX_ATTEMPTS = 4 // 1 initial try + 3 retries
+const RETRY_DELAYS_MS = [1000, 3000, 7000]
+
 async function ocFetch(path, body) {
-  const res = await fetch(`${BASE}${path}`, {
-    method: "POST",
-    headers: {
-      Authorization: apiKey(),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(body),
-  })
-  const text = await res.text()
-  let data
-  try { data = JSON.parse(text) } catch { data = null }
-  if (!res.ok) {
+  let lastError
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    let res
+    try {
+      res = await fetch(`${BASE}${path}`, {
+        method: "POST",
+        headers: {
+          Authorization: apiKey(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      })
+    } catch (networkErr) {
+      // fetch() itself threw - no internet, DNS failure, connection refused, etc.
+      lastError = new Error(`could not reach OnlineCompiler.io: ${networkErr.message}`)
+      if (attempt < MAX_ATTEMPTS) { await sleep(RETRY_DELAYS_MS[attempt - 1]); continue }
+      throw lastError
+    }
+
+    const text = await res.text()
+    let data
+    try { data = JSON.parse(text) } catch { data = null }
+
+    if (res.ok) return data
+
     const msg = (data && data.error) || text || `HTTP ${res.status}`
-    throw new Error(`OnlineCompiler.io request failed (${res.status}): ${msg}`)
+    const err = new Error(`OnlineCompiler.io request failed (${res.status}): ${msg}`)
+
+    const retryable = res.status === 429 || res.status >= 500
+    if (retryable && attempt < MAX_ATTEMPTS) {
+      lastError = err
+      await sleep(RETRY_DELAYS_MS[attempt - 1])
+      continue
+    }
+    throw err
   }
-  return data
+
+  throw lastError
 }
 
 // Looks like a compile-time error from stderr text - the same heuristic

@@ -1,4 +1,5 @@
 const { run: defaultRun } = require("./runner");
+const onlineCompiler = require("./onlineCompiler");
 
 // Output comparison rule (document this in your README):
 // - normalise line endings (\r\n -> \n)
@@ -21,7 +22,14 @@ function outputsMatch(actual, expected) {
 const PRIORITY = ["internal_error", "compile_error", "runtime_error", "memory_limit_exceeded", "time_limit_exceeded", "output_limit_exceeded", "wrong_answer"];
 
 // cases: [{ input, expected, hidden }]. The runner is injectable so scoring can be tested without executing code.
+// When ONLINE_COMPILER_API_KEY is set and no runner override was passed, every case is judged
+// in one batched call to OnlineCompiler.io's run-tests endpoint instead of looping Docker runs
+// one case at a time - this is what lets worker.js run with no Docker and no EC2 box at all.
 async function evaluate({ code, language, cases, marks }, runner = defaultRun) {
+  if (runner === defaultRun && onlineCompiler.isConfigured()) {
+    return evaluateBatch({ code, language, cases, marks });
+  }
+
   const results = [];
   for (let i = 0; i < cases.length; i++) {
     const c = cases[i];
@@ -35,6 +43,22 @@ async function evaluate({ code, language, cases, marks }, runner = defaultRun) {
     });
   }
 
+  return scoreResults(results, marks);
+}
+
+// OnlineCompiler.io's run-tests already judges each case server-side (verdict is
+// "passed"/"wrong_answer"/etc directly, not a raw run to re-compare), and never
+// sends back a hidden case's real stdout/stderr - only its verdict.
+async function evaluateBatch({ code, language, cases, marks }) {
+  const batch = await onlineCompiler.runBatch(code, language, cases);
+  const results = batch.map((r, i) => ({
+    index: i, hidden: !!cases[i].hidden, status: r.status, passed: r.status === "passed",
+    input: cases[i].input, expected: cases[i].expected, stdout: r.stdout, stderr: r.stderr, timeMs: r.timeMs,
+  }));
+  return scoreResults(results, marks);
+}
+
+function scoreResults(results, marks) {
   const passedCount = results.filter((x) => x.passed).length;
   const total = results.length;
   const score = total === 0 ? 0 : (passedCount / total) * marks; // full precision

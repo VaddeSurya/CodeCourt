@@ -1,4 +1,9 @@
-const { run: defaultRun } = require("./runner");
+// Route the per-case fallback loop through execute.js's priority chain (OnlineCompiler.io ->
+// REMOTE_JUDGE_URL -> local Docker) instead of calling runner.js's local Docker spawn directly.
+// Without this, worker.js could never delegate grading to a remote judge box (e.g. your own
+// laptop over ngrok) even when REMOTE_JUDGE_URL was set - only the synchronous "Run" endpoints
+// (which already go through execute.js) could.
+const { executeCode: defaultRun } = require("./execute");
 const onlineCompiler = require("./onlineCompiler");
 
 // Output comparison rule (document this in your README):

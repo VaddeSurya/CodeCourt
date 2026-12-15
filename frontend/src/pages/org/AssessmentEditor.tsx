@@ -24,6 +24,8 @@ export default function AssessmentEditor() {
   const [orgQuestions, setOrgQuestions] = useState<any[]>([])
   const [results, setResults] = useState<any>(null)
   const [inviteEmails, setInviteEmails] = useState("")
+  const [inviting, setInviting] = useState(false)
+  const [removingInviteId, setRemovingInviteId] = useState<string | null>(null)
   const [questionMarks, setQuestionMarks] = useState<Record<string, number>>({})
   const [activeTab, setActiveTab] = useState<"details" | "questions" | "invites" | "results">("details")
   const [saving, setSaving] = useState(false)
@@ -161,20 +163,24 @@ export default function AssessmentEditor() {
   async function handleInvite() {
     if (!orgId || !assessmentId || !inviteEmails.trim()) return
     const emails = inviteEmails.split(/[,\n]/).map(e => e.trim().toLowerCase()).filter(Boolean)
+    setInviting(true); setError("")
     try {
       await inviteCandidates(orgId, assessmentId, emails)
       const updated = await getOrgAssessment(orgId, assessmentId)
       setInvitations(updated.invitations || [])
       setInviteEmails("")
     } catch (err: any) { setError(err.response?.data?.error || "Failed to invite") }
+    finally { setInviting(false) }
   }
 
   async function handleRemoveInvite(invitationId: string) {
     if (!orgId || !assessmentId) return
+    setRemovingInviteId(invitationId)
     try {
       await removeInvitation(orgId, assessmentId, invitationId)
       setInvitations(invitations.filter((inv: any) => inv.id !== invitationId))
     } catch (err: any) { setError(err.response?.data?.error || "Failed to remove") }
+    finally { setRemovingInviteId(null) }
   }
 
   async function handleReleaseResults() {
@@ -392,8 +398,11 @@ export default function AssessmentEditor() {
           <div className="border border-blue-200 bg-blue-50 rounded-lg p-4 mb-6">
             <p className="text-sm font-semibold mb-2">Add candidate emails</p>
             <p className="text-xs text-gray-500 mb-2">Enter email addresses separated by commas or new lines. Candidates will be notified when you publish the assessment.</p>
-            <textarea rows={3} value={inviteEmails} onChange={e => setInviteEmails(e.target.value)} placeholder="candidate1@email.com, candidate2@email.com" className="w-full border px-3 py-2 rounded text-sm font-mono mb-3 focus:outline-none focus:border-blue-400 resize-none" />
-            <button onClick={handleInvite} className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700">Add to List</button>
+            <textarea rows={3} value={inviteEmails} onChange={e => setInviteEmails(e.target.value)} disabled={inviting} placeholder="candidate1@email.com, candidate2@email.com" className="w-full border px-3 py-2 rounded text-sm font-mono mb-3 focus:outline-none focus:border-blue-400 resize-none disabled:opacity-50" />
+            <button onClick={handleInvite} disabled={inviting} className="bg-blue-600 text-white px-4 py-2 rounded text-sm hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2">
+              {inviting && <span className="h-3.5 w-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />}
+              {inviting ? "Adding..." : "Add to List"}
+            </button>
           </div>
 
           <h3 className="text-sm font-semibold text-gray-600 mb-3">Candidates ({invitations.length})</h3>
@@ -405,7 +414,10 @@ export default function AssessmentEditor() {
               <div className="flex items-center gap-3">
                 {status !== "draft" && <span className={`text-xs px-2 py-0.5 rounded ${inv.status === "started" ? "bg-blue-100 text-blue-700" : inv.status === "finished" ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>{inv.status}</span>}
                 {status === "draft" && (
-                  <button onClick={() => handleRemoveInvite(inv.id)} className="text-red-400 hover:text-red-600 text-xs">✕ Remove</button>
+                  <button onClick={() => handleRemoveInvite(inv.id)} disabled={removingInviteId === inv.id}
+                    className="text-red-400 hover:text-red-600 text-xs disabled:opacity-50">
+                    {removingInviteId === inv.id ? "Removing..." : "✕ Remove"}
+                  </button>
                 )}
               </div>
             </div>

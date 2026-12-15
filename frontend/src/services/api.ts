@@ -43,6 +43,26 @@ export const getSubmissionHistory = (questionId: string) =>
 export const getSubmissionDetail = (id: string) =>
   api.get(`/progress/submission-detail/${id}`).then(r => r.data)
 
+// Published solutions - public practice questions only (backend enforces this too)
+export const getSolutions = (questionId: string) =>
+  api.get(`/questions/${questionId}/solutions`).then(r => r.data)
+
+export const getSolutionDetail = (id: string) => api.get(`/solutions/${id}`).then(r => r.data)
+
+export const publishSolution = (questionId: string, submissionId: string, title: string, body: string) =>
+  api.post(`/questions/${questionId}/solutions`, { submissionId, title, body }).then(r => r.data)
+
+export const updateSolution = (id: string, title: string, body: string) =>
+  api.patch(`/solutions/${id}`, { title, body }).then(r => r.data)
+
+export const deleteSolution = (id: string) => api.delete(`/solutions/${id}`).then(r => r.data)
+
+export const addSolutionComment = (solutionId: string, body: string) =>
+  api.post(`/solutions/${solutionId}/comments`, { body }).then(r => r.data)
+
+export const deleteSolutionComment = (commentId: string) =>
+  api.delete(`/solutions/comments/${commentId}`).then(r => r.data)
+
 export const getDashboardStats = () => api.get("/dashboard/stats").then(r => r.data)
 
 export const getRecentSubmissions = () => api.get("/dashboard/recent-submissions").then(r => r.data)

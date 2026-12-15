@@ -9,6 +9,7 @@ const questionBankRoutes = require("./questionBank")
 const integrityRoutes = require("./integrity")
 const draftRoutes = require("./draft")
 const assessmentRoutes = require("./assessment")
+const solutionRoutes = require("./solution")
 
 function mountRoutes(app) {
   // Specific routes first
@@ -22,6 +23,7 @@ function mountRoutes(app) {
   app.use("/orgs/:orgId/questions", questionBankRoutes)
   app.use("/orgs/:orgId/assessments", assessmentRoutes)
   app.use("/assessments", assessmentRoutes)
+  app.use("/", solutionRoutes)
 
   // Catch-all routes last
   app.use("/questions", questionRoutes)

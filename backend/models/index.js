@@ -13,6 +13,8 @@ const Draft = require("./Draft")
 const IntegrityEvent = require("./IntegrityEvent")
 const AssessmentPermission = require("./AssessmentPermission")
 const AuditLog = require("./AuditLog")
+const Solution = require("./Solution")
+const SolutionComment = require("./SolutionComment")
 
 Organisation.hasMany(Membership, { foreignKey: "org_id" })
 Membership.belongsTo(Organisation, { foreignKey: "org_id" })
@@ -54,4 +56,14 @@ User.hasMany(Attempt, { foreignKey: "user_id" })
 
 AuditLog.belongsTo(User, { foreignKey: "admin_id", as: "Admin" })
 
-module.exports = { User, Organisation, Membership, Question, TestCase, Submission, CaseResult, Assessment, AssessmentQuestion, Invitation, Attempt, Draft, IntegrityEvent, AssessmentPermission, AuditLog }
+Question.hasMany(Solution, { foreignKey: "question_id" })
+Solution.belongsTo(Question, { foreignKey: "question_id" })
+User.hasMany(Solution, { foreignKey: "user_id" })
+Solution.belongsTo(User, { foreignKey: "user_id" })
+
+Solution.hasMany(SolutionComment, { foreignKey: "solution_id" })
+SolutionComment.belongsTo(Solution, { foreignKey: "solution_id" })
+User.hasMany(SolutionComment, { foreignKey: "user_id" })
+SolutionComment.belongsTo(User, { foreignKey: "user_id" })
+
+module.exports = { User, Organisation, Membership, Question, TestCase, Submission, CaseResult, Assessment, AssessmentQuestion, Invitation, Attempt, Draft, IntegrityEvent, AssessmentPermission, AuditLog, Solution, SolutionComment }

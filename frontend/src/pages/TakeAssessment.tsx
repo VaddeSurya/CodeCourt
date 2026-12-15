@@ -63,6 +63,7 @@ export default function TakeAssessment() {
   const [warning, setWarning] = useState<{ type: "clipboard" | "tab_return" | "question_added"; away?: number } | null>(null)
   const [finishConfirmOpen, setFinishConfirmOpen] = useState(false)
   const [timeWarning, setTimeWarning] = useState("")
+  const [submitError, setSubmitError] = useState("")
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const warned5 = useRef(false)
   const warned1 = useRef(false)
@@ -218,7 +219,7 @@ export default function TakeAssessment() {
       const cached = draft.getCached(qId, language)
       setCode(cached || getStarterCode(qId, language))
     }
-    setResult(null); setTab("examples")
+    setResult(null); setSubmitError(""); setTab("examples")
   }
 
   async function changeLang(lang: string) {
@@ -234,11 +235,23 @@ export default function TakeAssessment() {
   async function handleRunExamples() { if (!curQId) return; setProcessing(true); setResult(null); try { setResult({ type: "examples", data: await runExamples(curQId, code, language) }) } catch {} setProcessing(false) }
   async function handleRunCustom() { setProcessing(true); setResult(null); try { setResult({ type: "custom", data: await runCode(code, language, customInput) }) } catch {} setProcessing(false) }
   async function handleSubmit() {
-    if (!curQId) return; setProcessing(true); setResult(null)
+    if (!curQId) return; setProcessing(true); setResult(null); setSubmitError("")
     try {
       const { submissionId } = await submitCode(curQId, code, language, assessmentId)
       for (let i = 0; i < 15; i++) { await new Promise(r => setTimeout(r, 2000)); const res = await getSubmission(submissionId); setResult({ type: "submit", data: res }); if (res.status === "judged" || res.status === "failed") { setSubmitted(prev => ({ ...prev, [currentIndex]: { verdict: res.verdict, passedCount: res.passedCount, totalCount: res.totalCount } })); break } }
-    } catch {} setProcessing(false)
+    } catch (err: any) {
+      const msg = err?.response?.data?.error || ""
+      // The server (not just our countdown) now enforces the exam deadline - this is the
+      // friendly version of that rejection, for clock-skew / already-ran-out edge cases
+      // where the frontend timer hadn't caught up yet.
+      if (/time for this assessment has ended|already finished/i.test(msg)) {
+        setSubmitError("Time's up — this assessment has already ended, so this answer couldn't be submitted.")
+        setPhase("finished")
+      } else {
+        setSubmitError(msg || "Failed to submit. Please try again.")
+      }
+    }
+    setProcessing(false)
   }
   function handleFinish() {
     if (!assessmentId) return
@@ -301,7 +314,7 @@ export default function TakeAssessment() {
             <div className="p-3">
               {tab === "examples" && <button onClick={handleRunExamples} disabled={processing} className="bg-gray-700 text-white px-4 py-1.5 rounded text-sm disabled:opacity-50">{processing ? "Running..." : "Run Examples"}</button>}
               {tab === "custom" && <div><textarea rows={2} value={customInput} onChange={e => setCustomInput(e.target.value)} placeholder="Enter input..." className="w-full border p-2 rounded font-mono text-xs mb-2 resize-none" /><button onClick={handleRunCustom} disabled={processing} className="bg-gray-700 text-white px-4 py-1.5 rounded text-sm disabled:opacity-50">{processing ? "Running..." : "Run"}</button></div>}
-              {tab === "submit" && <div className="flex items-center gap-3"><button onClick={handleSubmit} disabled={processing} className="bg-green-600 text-white px-4 py-1.5 rounded text-sm disabled:opacity-50">{processing ? "Judging..." : "Submit"}</button>{result?.type === "submit" && result.data.status === "judged" && <span className={"text-sm font-semibold " + (result.data.verdict === "accepted" ? "text-green-600" : "text-red-500")}>{result.data.verdict} - {result.data.passedCount}/{result.data.totalCount}</span>}</div>}
+              {tab === "submit" && <div className="flex items-center gap-3"><button onClick={handleSubmit} disabled={processing} className="bg-green-600 text-white px-4 py-1.5 rounded text-sm disabled:opacity-50">{processing ? "Judging..." : "Submit"}</button>{submitError && <span className="text-sm font-semibold text-red-500">{submitError}</span>}{!submitError && result?.type === "submit" && result.data.status === "judged" && <span className={"text-sm font-semibold " + (result.data.verdict === "accepted" ? "text-green-600" : "text-red-500")}>{result.data.verdict} - {result.data.passedCount}/{result.data.totalCount}</span>}</div>}
             </div>
             {result?.type === "examples" && <div className="px-3 pb-3 max-h-40 overflow-y-auto">{result.data.results.map((r: any) => <div key={r.position} className={"p-2 mt-1 rounded text-xs " + (r.passed ? "bg-green-100" : "bg-red-100")}><strong>Case {r.position}: {r.status}</strong> Input: {r.input} Expected: {r.expected?.replace(/\\n/g, "\n")} Got: {r.stdout}</div>)}</div>}
             {result?.type === "custom" && <div className="px-3 pb-3"><div className="bg-gray-900 text-green-400 rounded p-2 font-mono text-xs">{result.data.status !== "ok" && <p className="text-red-400">{result.data.status}</p>}<pre>{result.data.stdout || "(no output)"}</pre>{result.data.stderr && <pre className="text-red-400">{result.data.stderr}</pre>}</div></div>}

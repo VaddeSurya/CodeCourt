@@ -5,6 +5,7 @@
 // (which already go through execute.js) could.
 const { executeCode: defaultRun } = require("./execute");
 const onlineCompiler = require("./onlineCompiler");
+const pLimit = require("p-limit");
 
 // Output comparison rule (document this in your README):
 // - normalise line endings (\r\n -> \n)
@@ -35,18 +36,25 @@ async function evaluate({ code, language, cases, marks }, runner = defaultRun) {
     return evaluateBatch({ code, language, cases, marks });
   }
 
-  const results = [];
-  for (let i = 0; i < cases.length; i++) {
-    const c = cases[i];
+  // Run cases concurrently instead of one at a time - with a heavy test suite (hundreds of
+  // cases), a strict one-by-one loop means every single case pays its own full round trip
+  // (network + a brand new Docker container) before the next one even starts, which adds up
+  // to minutes. This caps how many run at once (JUDGE_CASE_CONCURRENCY, default 4) rather than
+  // firing all of them at the same instant - judgeServer.js's own JUDGE_MAX_CONCURRENT limit on
+  // the judge box still applies on top of this, so raise both together to actually go faster.
+  const concurrency = Number(process.env.JUDGE_CASE_CONCURRENCY) || 4;
+  const limit = pLimit(concurrency);
+
+  const results = await Promise.all(cases.map((c, i) => limit(async () => {
     const r = await runner(code, language, c.input);
     let status;
     if (r.status !== "ok") status = r.status;
     else status = outputsMatch(r.stdout, c.expected) ? "passed" : "wrong_answer";
-    results.push({
+    return {
       index: i, hidden: !!c.hidden, status, passed: status === "passed",
       input: c.input, expected: c.expected, stdout: r.stdout, stderr: r.stderr, timeMs: r.timeMs,
-    });
-  }
+    };
+  })));
 
   return scoreResults(results, marks);
 }

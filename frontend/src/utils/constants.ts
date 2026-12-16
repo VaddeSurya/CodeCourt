@@ -22,17 +22,11 @@ export const DIFFICULTY_STYLES: Record<string, string> = {
   hard: "bg-red-50 text-red-700",
 }
 
-export const LANGUAGES = ["python", "javascript", "typescript", "cpp", "c", "java", "csharp", "go", "rust", "php"]
+export const LANGUAGES = ["python", "javascript", "cpp", "java"]
 
 export const LANGUAGE_VERSIONS: Record<string, string> = {
-  python: "Python 3.14",
-  javascript: "Node.js 24",
-  typescript: "TypeScript (Deno)",
-  cpp: "C++ (G++ 15)",
-  c: "C (GCC 15)",
-  java: "Java (OpenJDK 25)",
-  csharp: "C# (.NET 10)",
-  go: "Go 1.26",
-  rust: "Rust 1.93",
-  php: "PHP 8.5",
+  python: "Python 3.12",
+  javascript: "Node.js 20",
+  cpp: "C++ (GCC 14)",
+  java: "Java 21",
 }
